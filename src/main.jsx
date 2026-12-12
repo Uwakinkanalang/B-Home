@@ -157,8 +157,14 @@ function App(){
     },650);
     return ()=>{cancelled=true;clearTimeout(timer);};
   },[cloudReady,items,room,character]);
-  useEffect(()=>{setRoomLayouts(prev=>({...prev,[room]:items}));},[room,items]);
-  useEffect(()=>{localStorage.setItem('bhome.roomLayouts',JSON.stringify(roomLayouts));},[roomLayouts]);
+  useEffect(()=>{
+    const timer=setTimeout(()=>setRoomLayouts(prev=>({...prev,[room]:items})),120);
+    return ()=>clearTimeout(timer);
+  },[room,items]);
+  useEffect(()=>{
+    const timer=setTimeout(()=>localStorage.setItem('bhome.roomLayouts',JSON.stringify(roomLayouts)),180);
+    return ()=>clearTimeout(timer);
+  },[roomLayouts]);
   useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
   useEffect(()=>{localStorage.setItem('bhome.seeds',JSON.stringify(seeds));},[seeds]);
