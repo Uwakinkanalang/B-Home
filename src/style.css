@@ -266,3 +266,26 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 .room-scene .placed-item:focus-visible{outline:2px solid #78966a;outline-offset:2px}
 .room-scene-bedroom{background-color:#eadfce}.room-scene-kitchen{background-color:#e9e1d4}.room-scene-living{background-color:#eee5d5}
 @media(max-width:700px){.room-scene{height:390px}.room-scene .placed-item{width:108px;height:96px}.room-scene .placed-item .furniture-model{transform:rotateX(54deg) rotateZ(-36deg) scale(.76)}.room-scene .window{left:13%;width:28%;height:29%}}
+
+
+/* Furniture polish pass: stronger silhouettes, grounded feet and readable materials */
+.furniture-model{width:120px;height:104px;filter:drop-shadow(0 5px 3px #60472d25);transform-style:preserve-3d}
+.furniture-model .model-shadow{left:10%;right:5%;bottom:3%;height:23%;background:radial-gradient(ellipse,#44332255 0%,#44332225 48%,transparent 75%);filter:blur(5px);transform:rotate(-8deg) scale(1.05)}
+.model-part{backface-visibility:visible;box-shadow:inset -4px -5px 0 #49331f24,inset 2px 2px 0 #fff8e322,3px 5px 0 #513d2925}
+.room-scene .placed-item .furniture-model{width:120px;height:104px;transform:rotateX(43deg) rotateZ(-36deg) scale(.92);transform-origin:50% 58%}
+.shop-art .furniture-model{transform:rotateX(43deg) rotateZ(-36deg) scale(1.02);transform-origin:50% 58%}
+.selected-preview .furniture-model,.inventory-item .furniture-model{transform:rotateX(43deg) rotateZ(-36deg) scale(.62);transform-origin:50% 55%}
+.model-sofa .back{border-radius:15px 15px 7px 7px;background:linear-gradient(145deg,#c7d4b8 0%,#9fb28e 55%,#788e6b 100%);box-shadow:inset 0 5px 0 #e2e8d6,inset 0 -8px #6f8564,5px 8px 0 #647b5b}
+.model-sofa .seat{border-radius:11px;background:linear-gradient(145deg,#d5dec9,#9bad8c);box-shadow:inset 0 4px 0 #eef0e5,5px 8px 0 #748a66}
+.model-sofa .arm-left,.model-sofa .arm-right{border-radius:10px;background:linear-gradient(90deg,#849a75,#b5c5a5);box-shadow:inset 0 4px 0 #dce5d2,4px 7px 0 #728864}
+.model-table .table-top{border:3px solid #986d47;background:linear-gradient(145deg,#e6c99f,#c18e5d 65%,#a9784b);box-shadow:inset 0 4px 0 #f4dfbb,7px 9px 0 #805a3d}
+.model-bed .mattress{background:linear-gradient(145deg,#fffaf0,#e6dac7);box-shadow:inset 0 5px 0 #fff,inset 0 -5px 0 #d4c6b3,7px 9px 0 #b8a58c}
+.model-bed .duvet{background:linear-gradient(145deg,#c5d3b6,#8ea27f);box-shadow:inset 0 5px 0 #e2ead7,5px 7px 0 #718866}
+.model-fridge .fridge-body,.model-fridge .fridge-door{border-radius:8px 8px 5px 5px}
+.model-fridge .fridge-door{background:linear-gradient(100deg,#eef2ec,#d4ddd6 70%,#bdcbc4);box-shadow:inset 3px 0 0 #fff9}
+.model-stove .stove-top{border-radius:5px;background:linear-gradient(145deg,#f0eee3,#bdc4b8)}
+.model-stove .burner-a,.model-stove .burner-b,.model-stove .burner-c,.model-stove .burner-d{box-shadow:inset 0 0 0 2px #c1c5b9,0 2px 0 #7b8279}
+.model-dresser .drawer-a,.model-dresser .drawer-b,.model-dresser .drawer-c,.model-cabinet .cabinet-door-a,.model-cabinet .cabinet-door-b,.model-wardrobe .wardrobe-door-a,.model-wardrobe .wardrobe-door-b{box-shadow:inset 0 3px 0 #f0d4ae55,inset 0 -3px 0 #855c3c55,2px 3px 0 #805b3d}
+.model-bookshelf .shelf-frame{border-radius:4px;background:linear-gradient(90deg,#986842,#c18d5c);box-shadow:inset 5px 0 #d4a778,7px 9px 0 #765039}
+.room-scene .placed-item.chosen{filter:drop-shadow(0 0 5px #829b70)}
+@media(max-width:700px){.room-scene .placed-item .furniture-model{transform:rotateX(43deg) rotateZ(-36deg) scale(.78)}}
