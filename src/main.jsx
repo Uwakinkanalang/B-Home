@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2, UserRound, Sparkles } from 'lucide-react';
 import './style.css';
 import AuthPanel from './AuthPanel';
+import House3D from './House3D';
 import { authClient } from './auth-client';
 
 const BHOME_API_URL = import.meta.env.VITE_BHOME_API_URL || 'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
@@ -374,11 +375,7 @@ function App(){
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
           <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
-            <div ref={roomSceneRef} className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')} onClick={moveCharacterTo} role="application" aria-label="Click the floor to walk. Use WASD or arrow keys."><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
-              {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:Math.max(54,i.y)+'%',zIndex:Math.round(Math.max(54,i.y)*10)+3,transform:'translate(-50%,-70%) rotate('+i.rotation+'deg)'}} onPointerDown={event=>startFurnitureDrag(event,i.uid)} onPointerMove={moveFurnitureDrag} onPointerUp={stopFurnitureDrag} onPointerCancel={stopFurnitureDrag} onClick={()=>setSelected(i.uid)} title={c.name}><FurnitureModel item={i.item}/></button>})}
-              <div className="room-character" style={{left:characterPosition.x+"%",top:characterPosition.y+"%",transform:"translate(-50%,-78%) scaleX("+characterFacing+")",zIndex:Math.round(characterPosition.y*10)+3}} aria-label="Your character"><span className="room-character-shadow"/><span className="room-character-hair">{lookEmoji(character.hair)}</span><span className="room-character-face">🐣</span><span className="room-character-outfit">{lookEmoji(character.outfit)}</span>{character.accessory&&<span className="room-character-accessory">{lookEmoji(character.accessory)}</span>}{character.companion&&<span className="room-character-pet">{lookEmoji(character.companion)}</span>}</div>
-              <div className="room-plaque">HOME SWEET HOME</div>
-            </div>
+            <House3D room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} character={character}/>
             <div className="room-footer"><div><b>{room}</b><small>{items.length} furniture · tap floor to walk</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
           <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
