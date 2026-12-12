@@ -1,5 +1,5 @@
 const BASE = new URL("./", self.registration.scope).pathname;
-const CACHE = "bhome-shell-v2";
+const CACHE = "bhome-shell-v3";
 const SHELL = [BASE, BASE + "index.html", BASE + "manifest.webmanifest", BASE + "bhome-icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
