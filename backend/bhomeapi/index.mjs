@@ -104,8 +104,18 @@ async function getBarracksWallet(discordUserId) {
     cache: "no-store"
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.discordId !== discordUserId || !Number.isSafeInteger(Number(data.wallet)) || Number(data.wallet) < 0) {
-    throw new Error(data.error || "Unable to verify Barracks membership or wallet");
+  if (!response.ok) {
+    const message = response.status === 401
+      ? "Barracks wallet bridge authentication failed"
+      : response.status === 403
+        ? "Join the Barracks Discord server before linking your bCash wallet"
+        : data.error || "Barracks wallet service is temporarily unavailable";
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
+  }
+  if (data.discordId !== discordUserId || !Number.isSafeInteger(Number(data.wallet)) || Number(data.wallet) < 0) {
+    throw new Error("Unable to verify Barracks membership or wallet");
   }
   return Number(data.wallet);
 }
@@ -207,7 +217,14 @@ export default {
         } finally { client.release(); }
       } catch (error) {
         console.error("discord_link_failed",error?.message);
-        return json({ error:error?.message === "Barracks wallet bridge is not configured" ? "Barracks wallet connection is not configured yet" : "Could not verify your Barracks account" },503,origin);
+        const safeMessages = new Set([
+          "Barracks wallet connection is not configured yet",
+          "Barracks wallet bridge authentication failed",
+          "Join the Barracks Discord server before linking your bCash wallet",
+          "Barracks wallet service is temporarily unavailable"
+        ]);
+        const message = safeMessages.has(error?.message) ? error.message : "Could not verify your Barracks account";
+        return json({ error:message },error?.status===403?403:503,origin);
       }
     }
 
