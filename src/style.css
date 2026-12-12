@@ -133,3 +133,16 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 .room-dots button:disabled{opacity:.4;cursor:wait}
 
 .room-scene .placed-item{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.room-scene .placed-item:active{cursor:grabbing}
+
+.garden-progress{margin:12px 0 2px;padding:11px 13px;border:1px solid #e7e4d7;border-radius:14px;background:#fbfaf5}
+.garden-progress>div:first-child{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:#65734f}
+.garden-progress small{color:#918d80;font-size:10px;text-align:right}
+.garden-progress-track{height:7px;margin-top:8px;border-radius:20px;background:#e8e5d8;overflow:hidden}
+.garden-progress-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#8ea36e,#b9c58e);transition:width .25s ease}
+.garden-expansion{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:13px 14px;border:1px solid #e5e7d8;border-radius:14px;background:#f5f7ee}
+.garden-expansion>div{display:grid;gap:4px;min-width:0}
+.garden-expansion b{font-size:12px;color:#596a48}
+.garden-expansion small{font-size:10px;color:#8b8d7d}
+.garden-expansion button{flex:none;border:0;border-radius:10px;background:#84986b;color:white;padding:9px 15px;font-weight:700;font-size:11px;min-height:38px}
+.garden-expansion button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:520px){.garden-progress>div:first-child{align-items:flex-start;flex-direction:column;gap:3px}.garden-progress small{text-align:left}.garden-expansion{align-items:flex-start}.garden-expansion button{min-height:40px}}
