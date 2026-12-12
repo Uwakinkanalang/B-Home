@@ -79,6 +79,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   box(2.6,.035,1.8,0xb5a17e,-3.1,.015,1.9,house);
   box(2.2,.035,1.8,0xc4a2a0,3,.015,2.1,house);
   box(2.4,.035,1.8,0xd2c29a,3,.015,-2.1,house);
+  const furnitureLayer=new THREE.Group();house.add(furnitureLayer);
   const furnitureGroups={};
   const allLayouts=roomLayouts||{'Living Room':items};
   for(const [roomName,list] of Object.entries(allLayouts)){
@@ -86,9 +87,9 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    list.forEach(it=>{
     const px=center[0]+(Number(it.x||50)-50)*.045;
     const pz=center[1]+(Number(it.y||60)-60)*.045;
-    const fg=addFurniture(house,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);
-    if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);house.add(ring);}
-    if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;house.add(hit);}
+    const fg=addFurniture(furnitureLayer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);
+    if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);furnitureLayer.add(ring);}
+    if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;furnitureLayer.add(hit);}
    });
   }
   // Warm lamps, plants, kitchen props and a visible staircase-like porch.
@@ -126,9 +127,23 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    renderer.render(scene,camera);
   };animate();
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
-  api.current={avatar,house};
+  api.current={avatar,house,furnitureLayer};
   return()=>{active=false;observer.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);renderer.domElement.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.domElement.removeEventListener('wheel',wheel);renderer.domElement.removeEventListener('click',click);renderer.dispose();host.removeChild(renderer.domElement);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
- },[room,roomLayouts,items,selected]);
+ },[]);
+ useEffect(()=>{
+  const layer=api.current?.furnitureLayer;if(!layer)return;
+  while(layer.children.length){const child=layer.children.pop();child.traverse?.(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
+  const layouts=roomLayouts||{'Living Room':items};
+  for(const [roomName,list] of Object.entries(layouts)){
+   const center=ROOM_CENTERS[roomName]||ROOM_CENTERS['Living Room'];
+   list.forEach(it=>{
+    const px=center[0]+(Number(it.x||50)-50)*.045,pz=center[1]+(Number(it.y||60)-60)*.045;
+    addFurniture(layer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);
+    if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);layer.add(ring);}
+    if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;layer.add(hit);}
+   });
+  }
+ },[roomLayouts,items,room,selected]);
  const setJoy=(e)=>{const rect=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-(rect.left+rect.width/2))/(rect.width/2);const dz=(e.clientY-(rect.top+rect.height/2))/(rect.height/2);const len=Math.hypot(dx,dz)||1;joy.current={x:dx/len,z:dz/len};};
  const stopJoy=()=>{joy.current={x:0,z:0};};
  return <div className="house3d-wrap">
