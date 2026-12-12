@@ -403,6 +403,16 @@ export default {
         await client.query("BEGIN");
         const player = await loadOrCreatePlayer(client, authUserId);
         const state = await readState(client, player);
+        if (player.discord_user_id) {
+          try {
+            const balance = await getBarracksWallet(player.discord_user_id);
+            state.wallet = { bcash_balance:balance, source:"barracks_bot", last_synced_at:new Date().toISOString() };
+          } catch {
+            state.wallet = { bcash_balance:null, source:"barracks_bot", last_synced_at:null };
+          }
+        } else {
+          state.wallet = { bcash_balance:null, source:"unlinked", last_synced_at:null };
+        }
         await client.query("COMMIT");
         return json(state, 200, origin);
       } catch (error) {
