@@ -1,0 +1,140 @@
+import React,{useEffect,useRef} from 'react';
+import * as THREE from 'three';
+
+const ROOM_CENTERS={'Living Room':[-3.1,0.2],Bedroom:[3.0,2.4],Kitchen:[3.0,-2.5]};
+const COLORS={wall:0xf4e8d5,trim:0xc9a982,floor:0xc99d6d,wood:0x9a6845,fabric:0x829b72,cream:0xf4e7d0};
+function material(color,roughness=0.82){return new THREE.MeshStandardMaterial({color,roughness});}
+function box(w,h,d,color,x,y,z,group,opts={}){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;if(opts.rotationY)mesh.rotation.y=opts.rotationY;group.add(mesh);return mesh;}
+function addFurniture(group,item,x,z,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;group.add(g);
+ const wood=0x9a6845,light=0xc89b6b,green=0x829b72,cream=0xe9d9bd;
+ if(item==='sofa'||item==='armchair'){
+  const width=item==='sofa'?2.15:1.15;
+  box(width,.42,.88,green,0,.42,0,g);box(width,.9,.22,0x6d8961,0,.88,-.34,g);
+  box(.22,.62,.9,0x789269,-width/2+.1,.62,0,g);box(.22,.62,.9,0x789269,width/2-.1,.62,0,g);
+  for(let a of [-1,1])for(let b of [-1,1])box(.09,.28,.09,wood,a*(width/2-.16),.14,b*.3,g);
+ }else if(item==='table'||item==='bedside-table'){
+  box(item==='table'?1.5:.75,.13,item==='table'?.95:.65,light,0,.78,0,g);
+  for(let a of [-1,1])for(let b of [-1,1])box(.1,.72,.1,wood,a*.6,.36,b*.35,g);
+ }else if(item==='bed'){
+  box(2.1,.35,2.65,wood,0,.35,0,g);box(1.95,.22,2.45,0xf2eee3,0,.58,.02,g);box(1.95,.2,1.15,0x9db6ca,0,.73,.58,g);
+  box(2.1,1.1,.16,wood,0,.65,-1.27,g);
+  for(let a of [-.55,.55])box(.72,.15,.55,0xffffff,a,.78,-.77,g);
+ }else if(item==='fridge'){
+  box(1.05,2.25,.9,0xe9e9df,0,1.12,0,g);box(.06,.48,.08,0x777777,.37,1.2,.48,g);
+ }else if(item==='stove'){
+  box(1.1,.9,.85,0xf1eee6,0,.45,0,g);box(1.13,.08,.88,0x444444,0,.94,0,g);
+  for(let a of [-.28,.28])for(let b of [-.23,.23]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.035,20),material(0x282828));m.position.set(a,.995,b);g.add(m);}
+ }else if(item==='counter'||item==='cabinet'||item==='dresser'||item==='wardrobe'||item==='bookshelf'){
+  const tall=item==='wardrobe'||item==='bookshelf';const h=tall?2.0:.95;
+  box(1.25,h,.58,item==='wardrobe'?0x9b704d:wood,0,h/2,0,g);
+  box(1.28,.09,.62,light,0,h,0,g);
+  if(item==='bookshelf')for(let y=.45;y<h;y+=.48)box(1.2,.06,.6,0x65452f,0,y,0,g);
+  else box(.05,h*.6,.04,0xd5b27c,.15,h*.55,.31,g);
+ }else if(item==='plant'||item==='flower'){
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.32,.48,18),material(0xb66e50));pot.position.y=.24;g.add(pot);
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.85,10),material(0x4c8051));stem.position.y=.88;g.add(stem);
+  for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),material(0x6e9a61));leaf.scale.set(1,.35,.55);leaf.position.set(Math.sin(i*1.25)*.35,1.05+i*.05,Math.cos(i*1.25)*.25);g.add(leaf);}
+ }else if(item==='lamp'){
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,1.55,12),material(wood));stem.position.y=.78;g.add(stem);
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.38,.25,.48,18),material(0xe9d5a5));shade.position.y=1.65;g.add(shade);
+ }else{
+  box(.8,.65,.55,light,0,.33,0,g);
+ }
+ return g;
+}
+function makeRoomLabel(text,x,z,group){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#fff8e9';ctx.font='bold 46px sans-serif';ctx.textAlign='center';ctx.fillText(text.toUpperCase(),256,82);
+ const texture=new THREE.CanvasTexture(canvas);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);group.add(mesh);
+}
+export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,character}){
+ const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});
+ useEffect(()=>{
+  const host=mount.current;if(!host)return;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xdce9e8);scene.fog=new THREE.Fog(0xdce9e8,18,34);
+  const camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.1,100);camera.position.set(-3,8,12);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xfff4df,0x8c9a89,2.0));
+  const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+  const house=new THREE.Group();scene.add(house);
+  const floor=box(12,.25,10,0xc99b6d,0,-.14,0,house);floor.receiveShadow=true;
+  // Three connected rooms with open doorways, so the whole house is walkable.
+  box(12,.18,.16,0x9a704e,0,.02,-5,house);box(.16,.18,10,0x9a704e,-6,.02,0,house);box(.16,.18,10,0x9a704e,6,.02,0,house);
+  box(12,.18,.16,0x9a704e,0,.02,5,house);
+  // Outer walls are deliberately waist-height on the front and sides for a clear dollhouse camera.
+  box(12,2.7,.18,0xf2e5d1,0,1.35,-5,house);
+  box(.18,2.7,10,0xf2e5d1,-6,1.35,0,house);box(.18,2.7,10,0xf2e5d1,6,1.35,0,house);
+  // Room partitions with generous door openings.
+  box(.14,2.4,3.0,0xe7d7c1,0,1.2,-3.5,house);box(.14,2.4,3.0,0xe7d7c1,0,1.2,3.5,house);
+  box(5.5,2.4,.14,0xe7d7c1,3.25,1.2,0,house);
+  // Decorative wall trim and windows.
+  for(const z of [-4.95,4.95])box(11.7,.12,.08,0xc59c72,0,2.55,z,house);
+  box(1.8,1.25,.08,0x9ac4cf,-3.2,1.85,-4.88,house);box(1.65,1.12,.1,0xf4f0e7,-3.2,1.85,-4.78,house);
+  box(1.75,1.15,.08,0x9ac4cf,3.1,1.85,-4.88,house);box(1.6,1.05,.1,0xf4f0e7,3.1,1.85,-4.77,house);
+  makeRoomLabel('Living Room',-3,4.35,house);makeRoomLabel('Bedroom',3,4.35,house);makeRoomLabel('Kitchen',3,-4.35,house);
+  // Doorway arches and floor rugs.
+  box(1.25,.035,.9,0xb6a27d,-.05,.015,0,house);
+  box(2.6,.035,1.8,0xb5a17e,-3.1,.015,1.9,house);
+  box(2.2,.035,1.8,0xc4a2a0,3,.015,2.1,house);
+  box(2.4,.035,1.8,0xd2c29a,3,.015,-2.1,house);
+  const furnitureGroups={};
+  const allLayouts=roomLayouts||{'Living Room':items};
+  for(const [roomName,list] of Object.entries(allLayouts)){
+   const center=ROOM_CENTERS[roomName]||ROOM_CENTERS['Living Room'];
+   list.forEach(it=>{
+    const px=center[0]+(Number(it.x||50)-50)*.045;
+    const pz=center[1]+(Number(it.y||60)-60)*.045;
+    const fg=addFurniture(house,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);
+    if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);house.add(ring);}
+    if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;house.add(hit);}
+   });
+  }
+  // Warm lamps, plants, kitchen props and a visible staircase-like porch.
+  for(const [x,z] of [[-5,-4],[5,-4],[-5,4],[5,4]]){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.45,16),material(0xb77759));pot.position.set(x,.2,z);house.add(pot);const leaves=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),material(0x6d9960));leaves.position.set(x,.85,z);leaves.scale.y=1.25;house.add(leaves);}
+  // Stylized 3D homeowner.
+  const avatar=new THREE.Group();scene.add(avatar);
+  const skin=material(0xf0c9a6),hair=material(0x704b36),shirt=material(0x8aa67b),pants=material(0x5c7184),shoe=material(0xf4eee2);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,5,10),shirt);torso.position.y=1.0;avatar.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.25,18,14),skin);head.position.y=1.58;avatar.add(head);
+  const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.265,18,12,0,Math.PI*2,0,Math.PI*.56),hair);hairCap.position.y=1.68;avatar.add(hairCap);
+  const legs=[];for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,4,8),pants);leg.position.set(x,.42,0);avatar.add(leg);legs.push(leg);}
+  for(const x of [-.13,.13]){const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.12,.28),shoe);foot.position.set(x,.12,.07);avatar.add(foot);}
+  avatar.position.set(-3,0,3.5);
+  const keys={};const onDown=e=>{keys[e.key.toLowerCase()]=true;};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
+  window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
+  let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0;
+  const pointerDown=e=>{if(e.target.closest('.house-hud'))return;dragging=true;lastX=e.clientX;lastY=e.clientY;};
+  const pointerMove=e=>{if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;};
+  const pointerUp=()=>{dragging=false;};
+  renderer.domElement.addEventListener('pointerdown',pointerDown);window.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
+  const wheel=e=>{zoom=Math.max(7,Math.min(17,zoom+e.deltaY*.008));};renderer.domElement.addEventListener('wheel',wheel,{passive:true});
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture);if(hit&&hit.object.userData.uid!=null)onSelect?.(hit.object.userData.uid);};
+  renderer.domElement.addEventListener('click',click);
+  let active=true;const clock=new THREE.Clock();
+  const animate=()=>{if(!active)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);frame+=dt;
+   let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.current.x;
+   let dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.current.z;
+   const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}
+   const moving=len>.08;if(moving){const speed=3.2*dt;avatar.position.x+=dx*speed;avatar.position.z+=dz*speed;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-5.45,5.45);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-4.45,4.45);avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);}
+   else legs.forEach(leg=>leg.rotation.x=0);
+   const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
+   const camX=target.x+Math.sin(yaw)*zoom*.55,camZ=target.z+Math.cos(yaw)*zoom*.75;
+   camera.position.lerp(new THREE.Vector3(camX,zoom*.72,camZ),.08);camera.lookAt(target.x,0.4,target.z);
+   renderer.render(scene,camera);
+  };animate();
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
+  api.current={avatar,house};
+  return()=>{active=false;observer.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);renderer.domElement.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.domElement.removeEventListener('wheel',wheel);renderer.domElement.removeEventListener('click',click);renderer.dispose();host.removeChild(renderer.domElement);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
+ },[room,roomLayouts,items,selected]);
+ const setJoy=(e)=>{const rect=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-(rect.left+rect.width/2))/(rect.width/2);const dz=(e.clientY-(rect.top+rect.height/2))/(rect.height/2);const len=Math.hypot(dx,dz)||1;joy.current={x:dx/len,z:dz/len};};
+ const stopJoy=()=>{joy.current={x:0,z:0};};
+ return <div className="house3d-wrap">
+  <div className="house3d-stage" ref={mount}/>
+  <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · drag to look · scroll to zoom</small></div>
+  <div className="house-hud house3d-controls"><div className="house3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setJoy(e);}} onPointerMove={e=>{if(e.buttons)setJoy(e);}} onPointerUp={stopJoy} onPointerCancel={stopJoy}><span>✥</span></div><div className="house3d-hint">MOVE</div></div>
+  <div className="house-hud house3d-help">Explore all three rooms · tap furniture to select</div>
+ </div>;
+}
