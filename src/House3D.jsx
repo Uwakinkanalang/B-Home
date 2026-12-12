@@ -80,11 +80,11 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   // Hinged interior doors at the two connected-room openings.
   const doors=[];
   const doorA=new THREE.Group();doorA.position.set(.08,0,-.88);house.add(doorA);
-  box(.09,2.05,1.72,0x9a6845,0,1.03,.86,doorA);
+  const doorPanelA=box(.09,2.05,1.72,0x9a6845,0,1.03,.86,doorA);doorPanelA.userData.doorIndex=0;
   box(.12,.12,.12,0xd7b56e,.08,1.02,1.48,doorA);
   doors.push({pivot:doorA,open:false});
   const doorB=new THREE.Group();doorB.position.set(2.12,0,.08);house.add(doorB);
-  box(1.72,2.05,.09,0x9a6845,.86,1.03,0,doorB);
+  const doorPanelB=box(1.72,2.05,.09,0x9a6845,.86,1.03,0,doorB);doorPanelB.userData.doorIndex=1;
   box(.12,.12,.12,0xd7b56e,1.48,1.02,.08,doorB);
   doors.push({pivot:doorB,open:false});
   // Decorative wall trim and windows.
@@ -156,7 +156,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const pointerUp=()=>{dragging=false;dragFurniture=null;};
   renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
   const wheel=e=>{zoom=Math.max(7,Math.min(17,zoom+e.deltaY*.008));};renderer.domElement.addEventListener('wheel',wheel,{passive:true});
-  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture);if(hit&&hit.object.userData.uid!=null)onSelect?.(hit.object.userData.uid);};
+  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture||h.object.userData.doorIndex!=null);if(hit?.object.userData.doorIndex!=null){const door=doors[hit.object.userData.doorIndex];if(door)door.open=!door.open;return;}if(hit&&hit.object.userData.uid!=null)onSelect?.(hit.object.userData.uid);};
   renderer.domElement.addEventListener('click',click);
   let active=true;const clock=new THREE.Clock();
   const animate=()=>{if(!active)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);frame+=dt;
