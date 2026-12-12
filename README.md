@@ -1,38 +1,62 @@
 # B-Home 🏡
 
-A cozy, mobile-friendly home design, farming, and character-life game.
+B-Home is a standalone, mobile-friendly home-design, farming, kitchen, and character-life game. It has its own GitHub repository and Neon backend; it does not run inside Barracks Arcade or the Barracks Bot website.
 
-## Current prototype
-- Personal room with selectable furniture; move, rotate, and place owned pieces
-- Furniture shop and collection
-- Garden plots, seed shop, planting, harvesting, and raw crop sales
-- Kitchen processing: turn harvested crops into juice, sauce, and jam, then collect and sell finished goods
-- Character creator with hair, outfits, accessories, and a bunny companion
-- Wardrobe shop: buy once, then equip owned cosmetics freely
-- Responsive desktop and mobile layout
-- Browser-local save for home layout, inventory, garden, prototype balance, character and wardrobe
+## Game features
+- Cozy home editor with furniture placement, movement, rotation, and room selection
+- Furniture shop and owned-furniture collection
+- Garden plots, seed purchases, server-timed planting, and harvesting
+- Kitchen recipes with persistent, server-timed processing jobs
+- Crop and finished-product sales
+- Character customization with hair, outfits, accessories, and a companion
+- Wardrobe purchases and free re-equipping of owned cosmetics
+- Responsive desktop and mobile interface, with PWA install metadata
 
-## Backend foundation
-- Dedicated Neon project: **B-Home** (AWS Singapore)
-- PostgreSQL schema for players, homes, furniture, placements, crops, plots, seeds, processed goods, recipes, bCash reconciliation, character cosmetics, and player wardrobe
-- Neon Managed Auth provisioned; email/password UI is present
-- Authenticated Neon Function API source is in `backend/bhomeapi`; it verifies Managed Auth JWTs and scopes player-state access to the signed-in user
-- `npm run build:api` bundles the API dependencies into `dist/bhomeapi.mjs` for a Neon Function ZIP deployment
+## Accounts and cloud data
+- Neon Auth email/password accounts
+- Per-account home, furniture, character, garden, seed, crop, product, and kitchen-job persistence
+- The API verifies Neon Auth session tokens and scopes player records to the authenticated account
+- Planting, harvesting, and kitchen processing are validated by the backend; the browser is not authoritative for crop timers or inventory changes
 
-## Run locally
+## Barracks bCash economy
+B-Home is designed to use the member existing Barracks Bot bCash wallet, not a second currency.
+- Discord account linking verifies the signed-in Discord identity and Barracks server membership.
+- Seed, furniture, and character-item purchases are priced from server-side catalog tables.
+- Crop and finished-product sales reserve server-owned inventory before the wallet transaction.
+- Wallet changes are sent through the private Barracks Bot endpoint using a server-only shared secret.
+- Transaction IDs are idempotent so retrying a request cannot intentionally charge or credit twice.
+- Farming and farm products are the only intended source of new bCash in B-Home; shopping and seed purchases spend bCash.
+
+The wallet bridge is implemented in both repositories, but a successful build or deployment alone is not proof of a completed live transaction. Discord OAuth settings, matching server secrets, the Barracks guild configuration, and an end-to-end member test are required before treating real bCash transactions as production-ready. Never place the shared secret in frontend code.
+
+## Backend
+- Dedicated Neon project: B-Home (plain-sound-34901522), AWS ap-southeast-1
+- Neon Function source: backend/bhomeapi/index.mjs
+- Function deployment bundle: npm run build:api creates dist/bhomeapi.zip
+- Root CI runs the frontend build and API bundle build, then publishes the generated function artifact
+- PostgreSQL schema includes player accounts, wallet sync state, furniture, room placements, garden plots, seeds, crops, recipes, processing jobs, products, character catalog, wardrobe, and transaction ledgers
+
+## Local development
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Important status
-This is still a prototype, not a live multiplayer release:
-- Browser-local saves restore on refresh and stay on the same browser/device; they are not cloud saves.
-- The displayed bCash is test balance only. It is not connected to Barracks Bot and must not be treated as real currency.
-- The first Neon Function deployment attempt failed because the runtime ZIP did not include bundled `pg` dependencies. The repository now includes an API bundling step; a bundled redeployment and live endpoint verification are still required.
-- Gameplay mutations and full cloud-save synchronization are not yet wired to the game screens.
-- Discord login still needs a Discord application's OAuth client ID and client secret, plus the Discord provider configuration in Neon Auth.
-- Railway deployment remains blocked because the connected workspace reached its free-plan resource provisioning limit.
+Build the frontend:
 
-## Economy and security rules
-Farming is the only intended bCash-generating activity. Buying seeds, furniture, outfits, and accessories spends bCash. Moving furniture and re-equipping owned cosmetics are free. Real wallet changes must be validated and confirmed by a trusted server-side Barracks Bot integration; never trust client-side balance edits.
+```bash
+npm run build
+```
+
+Build the Neon Function deployment ZIP:
+
+```bash
+npm run build:api
+```
+
+## Deployment notes
+- GitHub Pages uses the GitHub Actions workflow in .github/workflows/deploy-pages.yml.
+- The repository Pages source must be set to GitHub Actions in repository settings.
+- Neon Function deployments are independent of GitHub Pages deployments.
+- The Barracks Bot integration remains a separate service; B-Home does not replace or host the bot.
