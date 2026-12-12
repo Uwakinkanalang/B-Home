@@ -452,7 +452,7 @@ export default {
       const room = body?.activeRoom;
       const appearance = body?.character;
       if (!Array.isArray(placements) || placements.length > 100 ||
-          typeof room !== "string" || room.length < 1 || room.length > 40 ||
+          !["Living Room","Bedroom","Kitchen"].includes(room) ||
           !appearance || typeof appearance !== "object" || Array.isArray(appearance)) {
         return json({ error: "Invalid home layout or character" }, 400, origin);
       }
