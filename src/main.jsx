@@ -54,7 +54,7 @@ function App(){
   const [tab,setTab] = useState('home');
   const [clock,setClock] = useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),1000);return ()=>clearInterval(timer);},[]);
-  const [cash,setCash] = useState(()=>Number(readSaved('bhome.cash','0',false))||0);
+  const [cash,setCash] = useState(null);
   const [items,setItems] = useState(()=>readSaved('bhome.items',initialItems));
   const [selected,setSelected] = useState(1);
   const [owned,setOwned] = useState(()=>readSaved('bhome.owned',['sofa','table','plant','rug']));
@@ -79,6 +79,7 @@ function App(){
     setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
     setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
     setProducts(Object.fromEntries((state.products||[]).map(x=>[x.product_key,Number(x.quantity)])));
+    setCash(Number.isSafeInteger(Number(state.wallet?.bcash_balance))?Number(state.wallet.bcash_balance):null);
     setProcessing(Object.fromEntries((state.processing||[]).map(x=>[x.recipe_key,{readyAt:new Date(x.ready_at).getTime()}])));
     setPlots((state.plots||[]).map(p=>({id:Number(p.plot_number),crop:p.crop_key,readyAt:p.ready_at?new Date(p.ready_at).getTime():null})));
     if(state.character)setCharacter({hair:state.character.hair_key||'hair-brown',outfit:state.character.outfit_key||'outfit-basic',accessory:state.character.accessory_key||null,companion:state.character.companion_key||null});
@@ -101,7 +102,6 @@ function App(){
     },650);
     return ()=>{cancelled=true;clearTimeout(timer);};
   },[cloudReady,items,room,character]);
-  useEffect(()=>{localStorage.setItem('bhome.cash',String(cash));},[cash]);
   useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
   useEffect(()=>{localStorage.setItem('bhome.seeds',JSON.stringify(seeds));},[seeds]);
@@ -118,7 +118,7 @@ function App(){
   const itemInfo = (id)=>catalog.find(c=>c.id===id);
   const buy = (item)=>{
     if(owned.includes(item.id)){notify('Already in your furniture collection');return;}
-    notify('Furniture purchases are waiting for secure Barracks Bot wallet integration.');
+    walletAction('buy_furniture',item.id,item.name+' purchased!');
   };
   const place = (id)=>{
     const free = items.length===0 ? {x:50,y:50} : {x:25+(items.length*13)%55,y:30+(items.length*17)%45};
@@ -176,13 +176,43 @@ function App(){
     if(!processing[recipe.id]||clock<processing[recipe.id].readyAt)return;
     kitchenAction('collect',recipe);
   };
-  const sellProduct=()=>notify('Real bCash sales will unlock when Barracks Bot wallet integration is connected.');
-  const sell=()=>notify('Real bCash sales will unlock when Barracks Bot wallet integration is connected.');
-  const buySeed=()=>notify('Seed purchases are waiting for secure Barracks Bot wallet integration.');
+  const walletAction=async(action,itemKey,successMessage)=>{
+    if(!cloudReady){notify('Sign in and connect your Barracks Discord account first');return;}
+    const pendingKey='bhome.wallet.pending:'+action+':'+itemKey;
+    let requestId=localStorage.getItem(pendingKey);
+    if(!requestId){requestId=crypto.randomUUID().replace(/-/g,'');localStorage.setItem(pendingKey,requestId);}
+    try{
+      const tokenResult=await authClient.token();
+      const token=tokenResult.data?.token;
+      if(!token)throw new Error('Sign in to use your Barracks wallet.');
+      const response=await fetch(BHOME_API_URL+'/api/wallet/action',{
+        method:'POST',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({action,itemKey,requestId})
+      });
+      const result=await response.json();
+      if(!response.ok){
+        if(response.status>=400&&response.status<500&&response.status!==429)localStorage.removeItem(pendingKey);
+        throw new Error(result.error||'Wallet transaction failed');
+      }
+      const state=result.state||{};
+      setCash(Number.isSafeInteger(Number(result.wallet))?Number(result.wallet):null);
+      setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+      setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+      setProducts(Object.fromEntries((state.products||[]).map(x=>[x.product_key,Number(x.quantity)])));
+      setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
+      setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
+      localStorage.removeItem(pendingKey);
+      notify(successMessage);
+    }catch(error){notify(error.message||'Wallet transaction failed. Retry the same action shortly.');}
+  };
+  const sellProduct=(recipe)=>walletAction('sell_product',recipe.id,recipe.name+' sold for bCash!');
+  const sell=(crop)=>walletAction('sell_crop',crop.id,crop.name+' sold for bCash!');
+  const buySeed=(crop)=>walletAction('buy_seed',crop.id,crop.name+' seed purchased!');
   const filtered = useMemo(()=>catalog.filter(c=>category==='All'||c.category===category),[category]);
   const buyLook=(look)=>{
     if(ownedLooks.includes(look.id)){equipLook(look);return;}
-    notify('Outfit purchases are waiting for secure Barracks Bot wallet integration.');
+    walletAction('buy_look',look.id,look.name+' purchased and added to your wardrobe!');
   };
   const equipLook=(look)=>{
     setCharacter(v=>({...v,[look.type==='Hair'?'hair':look.type==='Outfit'?'outfit':look.type==='Companion'?'companion':'accessory']:look.id}));
@@ -198,7 +228,7 @@ function App(){
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel onCloudState={acceptCloudState}/>{cloudSaveStatus&&<span className="cloud-status">{cloudSaveStatus}</span>}<div className="wallet"><span>🪙</span><div><small>DEMO BALANCE · NOT SYNCED</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="bCash will connect to Barracks Bot after secure wallet integration" onClick={()=>notify('bCash top-ups are disabled until Barracks Bot integration is ready.')}><Plus size={17}/></button></div></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel onCloudState={acceptCloudState}/>{cloudSaveStatus&&<span className="cloud-status">{cloudSaveStatus}</span>}<div className="wallet"><span>🪙</span><div><small>{cash===null?'CONNECT DISCORD FOR BCASH':'BARRACKS BCASH WALLET'}</small><b>{cash===null?'Not connected':'₱'+cash.toLocaleString()+' '}<i>{cash===null?'':'bCash'}</i></b></div></div></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
