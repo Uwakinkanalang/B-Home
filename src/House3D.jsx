@@ -128,10 +128,12 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const legs=[],arms=[];
   for(const x of [-.13,.13]){
    const hip=new THREE.Group();hip.position.set(x,.68,0);avatar.add(hip);
-   const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,5,10),pants);thigh.position.set(0,-.22,.22);thigh.rotation.x=-Math.PI/2;hip.add(thigh);
-   const knee=new THREE.Group();knee.position.set(0,-.02,.45);hip.add(knee);
-   const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.32,5,10),pants);shin.position.y=-.22;knee.add(shin);
-   const foot=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.3),shoe);foot.position.set(0,-.45,.08);knee.add(foot);
+   // Keep both leg segments vertical at rest; the previous forward-rotated thigh
+   // made the avatar look seated even while the walk cycle was running.
+   const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.2,5,10),pants);thigh.position.set(0,-.16,0);hip.add(thigh);
+   const knee=new THREE.Group();knee.position.set(0,-.32,0);hip.add(knee);
+   const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.18,5,10),pants);shin.position.set(0,-.14,0);knee.add(shin);
+   const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.11,.29),shoe);foot.position.set(0,-.28,.09);knee.add(foot);
    hip.userData.knee=knee;legs.push(hip);
   }
   for(const x of [-.34,.34]){
