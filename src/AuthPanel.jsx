@@ -18,7 +18,7 @@ async function accessToken(){
 
  // Fallback: request a fresh JWT using the existing Neon Auth session cookie.
  // The session cookie itself is not a JWT and must never be sent to the game API.
- const response=await fetch(AUTH_URL.replace(/\\/$/,'')+'/token',{
+ const response=await fetch((AUTH_URL.endsWith('/')?AUTH_URL.slice(0,-1):AUTH_URL)+'/token',{
   method:'GET',
   credentials:'include',
   headers:{Accept:'application/json'},
