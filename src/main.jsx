@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2, UserRound, Sparkles } from 'lucide-react';
 import './style.css';
 import AuthPanel from './AuthPanel';
+import { authClient } from './auth-client';
+
+const BHOME_API_URL = import.meta.env.VITE_BHOME_API_URL || 'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 
 const catalog = [
   { id:'sofa', name:'Cozy Sofa', price:1800, icon:'🛋️', category:'Living' },
@@ -66,6 +69,31 @@ function App(){
   const [character,setCharacter] = useState(()=>readSaved('bhome.character',{hair:'hair-brown',outfit:'outfit-basic',accessory:null,companion:null}));
   const [ownedLooks,setOwnedLooks] = useState(()=>readSaved('bhome.ownedLooks',['hair-brown','outfit-basic']));
   const [room,setRoom] = useState(()=>readSaved('bhome.room','Living Room',false));
+  const [cloudReady,setCloudReady] = useState(false);
+  const [cloudSaveStatus,setCloudSaveStatus] = useState('');
+  const acceptCloudState = (state)=>{
+    if(!state){setCloudReady(false);setCloudSaveStatus('');return;}
+    setItems((state.placements||[]).map((p,index)=>({uid:index+1,item:p.item_key,x:Number(p.x),y:Number(p.y),rotation:Number(p.rotation)})));
+    setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
+    if(state.home?.active_room)setRoom(state.home.active_room);
+    setCloudReady(true);
+    setCloudSaveStatus('Cloud home loaded');
+  };
+  useEffect(()=>{
+    if(!cloudReady)return;
+    let cancelled=false;
+    const timer=setTimeout(async()=>{
+      try{
+        const tokenResult=await authClient.token();
+        const token=tokenResult.data?.token;
+        if(!token)throw new Error('No session token');
+        const response=await fetch(BHOME_API_URL+'/api/home/layout',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({activeRoom:room,placements:items.map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation}))})});
+        if(!response.ok)throw new Error('Cloud save failed');
+        if(!cancelled)setCloudSaveStatus('Home saved to cloud');
+      }catch{if(!cancelled)setCloudSaveStatus('Cloud save retry needed');}
+    },650);
+    return ()=>{cancelled=true;clearTimeout(timer);};
+  },[cloudReady,items,room]);
   useEffect(()=>{localStorage.setItem('bhome.cash',String(cash));},[cash]);
   useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
@@ -153,7 +181,7 @@ function App(){
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel/><div className="wallet"><span>🪙</span><div><small>DEMO BALANCE · NOT SYNCED</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="bCash will connect to Barracks Bot after secure wallet integration" onClick={()=>notify('bCash top-ups are disabled until Barracks Bot integration is ready.')}><Plus size={17}/></button></div></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel onCloudState={acceptCloudState}/><div className="wallet"><span>🪙</span><div><small>DEMO BALANCE · NOT SYNCED</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="bCash will connect to Barracks Bot after secure wallet integration" onClick={()=>notify('bCash top-ups are disabled until Barracks Bot integration is ready.')}><Plus size={17}/></button></div></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
