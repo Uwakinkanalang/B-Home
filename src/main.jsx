@@ -39,23 +39,26 @@ const initialItems = [
   { uid:3, item:'plant', x:76, y:28, rotation:0 },
   { uid:4, item:'rug', x:48, y:48, rotation:0 }
 ];
+function readSaved(key,fallback,parse=true){
+  try{const value=localStorage.getItem(key);return value===null?fallback:(parse?JSON.parse(value):value);}catch{return fallback;}
+}
 function App(){
   const [tab,setTab] = useState('home');
   const [clock,setClock] = useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),1000);return ()=>clearInterval(timer);},[]);
-  const [cash,setCash] = useState(12000);
-  const [items,setItems] = useState(initialItems);
+  const [cash,setCash] = useState(()=>Number(readSaved('bhome.cash','12000',false))||12000);
+  const [items,setItems] = useState(()=>readSaved('bhome.items',initialItems));
   const [selected,setSelected] = useState(1);
-  const [owned,setOwned] = useState(['sofa','table','plant','rug']);
-  const [seeds,setSeeds] = useState({carrot:3,tomato:1,strawberry:0});
-  const [harvest,setHarvest] = useState({});
-  const [plots,setPlots] = useState([{id:1,crop:'carrot',readyAt:Date.now()+20000},{id:2,crop:null},{id:3,crop:null},{id:4,crop:null}]);
+  const [owned,setOwned] = useState(()=>readSaved('bhome.owned',['sofa','table','plant','rug']));
+  const [seeds,setSeeds] = useState(()=>readSaved('bhome.seeds',{carrot:3,tomato:1,strawberry:0}));
+  const [harvest,setHarvest] = useState(()=>readSaved('bhome.harvest',{}));
+  const [plots,setPlots] = useState(()=>readSaved('bhome.plots',[{id:1,crop:'carrot',readyAt:Date.now()+20000},{id:2,crop:null},{id:3,crop:null},{id:4,crop:null}]));
   const [toast,setToast] = useState('');
   const [category,setCategory] = useState('All');
   const [lookCategory,setLookCategory] = useState('All');
-  const [character,setCharacter] = useState({hair:'hair-brown',outfit:'outfit-basic',accessory:null,companion:null});
-  const [ownedLooks,setOwnedLooks] = useState(['hair-brown','outfit-basic']);
-  const [room,setRoom] = useState('Living Room');
+  const [character,setCharacter] = useState(()=>readSaved('bhome.character',{hair:'hair-brown',outfit:'outfit-basic',accessory:null,companion:null}));
+  const [ownedLooks,setOwnedLooks] = useState(()=>readSaved('bhome.ownedLooks',['hair-brown','outfit-basic']));
+  const [room,setRoom] = useState(()=>readSaved('bhome.room','Living Room',false));
   useEffect(()=>{localStorage.setItem('bhome.cash',String(cash));},[cash]);
   useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
@@ -64,6 +67,7 @@ function App(){
   useEffect(()=>{localStorage.setItem('bhome.plots',JSON.stringify(plots));},[plots]);
   useEffect(()=>{localStorage.setItem('bhome.character',JSON.stringify(character));},[character]);
   useEffect(()=>{localStorage.setItem('bhome.ownedLooks',JSON.stringify(ownedLooks));},[ownedLooks]);
+  useEffect(()=>{localStorage.setItem('bhome.room',room);},[room]);
 
   const notify = (s)=>{setToast(s);setTimeout(()=>setToast(''),2200)};
   const selectedItem = items.find(i=>i.uid===selected);
@@ -84,7 +88,7 @@ function App(){
     if((seeds[crop.id]||0)<1){notify('You need more seeds');return;}
     if(cash<0)return;
     setSeeds(v=>({...v,[crop.id]:v[crop.id]-1}));
-    setPlots(v=>v.map(p=>p.id===plotId?{...p,crop:crop.id,readyAt:Date.now()+20000}:p));
+    setPlots(v=>v.map(p=>p.id===plotId?{...p,crop:crop.id,readyAt:Date.now()+(crop.id==='carrot'?20000:crop.id==='tomato'?35000:50000)}:p));
     notify(crop.name+' planted!');
   };
   const harvestPlot=(plot)=>{
