@@ -126,6 +126,8 @@ function App(){
   const [room,setRoom] = useState(()=>readSaved('bhome.room','Living Room',false));
   const [roomLayouts,setRoomLayouts] = useState(()=>readSaved('bhome.roomLayouts',{'Living Room':readSaved('bhome.items',initialItems)}));
   const [roomSwitching,setRoomSwitching] = useState(false);
+  const [characterPosition,setCharacterPosition] = useState(()=>readSaved('bhome.characterPosition',{x:50,y:78}));
+  const [characterFacing,setCharacterFacing] = useState(1);
   const roomSceneRef=useRef(null);
   const furnitureDragRef=useRef(null);
   const [cloudReady,setCloudReady] = useState(false);
@@ -213,8 +215,12 @@ function App(){
   useEffect(()=>{localStorage.setItem('bhome.character',JSON.stringify(character));},[character]);
   useEffect(()=>{localStorage.setItem('bhome.ownedLooks',JSON.stringify(ownedLooks));},[ownedLooks]);
   useEffect(()=>{localStorage.setItem('bhome.room',room);},[room]);
+  useEffect(()=>{localStorage.setItem('bhome.characterPosition',JSON.stringify(characterPosition));},[characterPosition]);
 
   const notify = (s)=>{setToast(s);setTimeout(()=>setToast(''),2200)};
+  const moveCharacter=(dx,dy)=>{setCharacterPosition(p=>({x:Math.max(7,Math.min(93,p.x+dx)),y:Math.max(12,Math.min(94,p.y+dy))}));if(dx!==0)setCharacterFacing(dx>0?1:-1);};
+  useEffect(()=>{const onKeyDown=(event)=>{if(tab!=='home'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(event.key))return;if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;event.preventDefault();const key=event.key.toLowerCase();if(key==='arrowup'||key==='w')moveCharacter(0,-3);if(key==='arrowdown'||key==='s')moveCharacter(0,3);if(key==='arrowleft'||key==='a')moveCharacter(-3,0);if(key==='arrowright'||key==='d')moveCharacter(3,0);};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown);},[tab]);
+  const moveCharacterTo=(event)=>{if(event.target.closest('.placed-item'))return;const rect=roomSceneRef.current?.getBoundingClientRect();if(!rect)return;setCharacterPosition({x:Math.max(7,Math.min(93,((event.clientX-rect.left)/rect.width)*100)),y:Math.max(12,Math.min(94,((event.clientY-rect.top)/rect.height)*100))});setCharacterFacing(event.clientX>=rect.left+rect.width/2?1:-1);};
   const selectedItem = items.find(i=>i.uid===selected);
   const itemInfo = (id)=>catalog.find(c=>c.id===id);
   const buy = (item)=>{
@@ -368,11 +374,12 @@ function App(){
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
           <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
-            <div ref={roomSceneRef} className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')}><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
+            <div ref={roomSceneRef} className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')} onClick={moveCharacterTo} role="application" aria-label="Click the floor to walk. Use WASD or arrow keys."><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
               {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onPointerDown={event=>startFurnitureDrag(event,i.uid)} onPointerMove={moveFurnitureDrag} onPointerUp={stopFurnitureDrag} onPointerCancel={stopFurnitureDrag} onClick={()=>setSelected(i.uid)} title={c.name}><FurnitureModel item={i.item}/></button>})}
+              <div className="room-character" style={{left:characterPosition.x+"%",top:characterPosition.y+"%",transform:"translate(-50%,-78%) scaleX("+characterFacing+")"}} aria-label="Your character"><span className="room-character-shadow"/><span className="room-character-hair">{lookEmoji(character.hair)}</span><span className="room-character-face">🐣</span><span className="room-character-outfit">{lookEmoji(character.outfit)}</span>{character.accessory&&<span className="room-character-accessory">{lookEmoji(character.accessory)}</span>}{character.companion&&<span className="room-character-pet">{lookEmoji(character.companion)}</span>}</div>
               <div className="room-plaque">HOME SWEET HOME</div>
             </div>
-            <div className="room-footer"><div><b>{room}</b><small>{items.length} pieces of furniture</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
+            <div className="room-footer"><div><b>{room}</b><small>{items.length} furniture · tap floor to walk</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
           <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
             {selectedItem?<><div className="selected-preview"><FurnitureModel item={selectedItem.item}/><div><b>{itemInfo(selectedItem.item).name}</b><small>Selected furniture · 3D preview</small></div></div><div className="control-label">MOVE ITEM</div><div className="move-controls"><button onClick={()=>moveSelected('y',-4)}>↑</button><div><button onClick={()=>moveSelected('x',-4)}>←</button><button onClick={()=>moveSelected('y',4)}>↓</button><button onClick={()=>moveSelected('x',4)}>→</button></div></div><button className="wide-soft" onClick={rotate}><RotateCw size={16}/> Rotate furniture</button><button className="wide-danger" onClick={remove}><Trash2 size={16}/> Put back in collection</button></>:<div className="empty-selection">Tap a piece of furniture in your room to edit it.</div>}
