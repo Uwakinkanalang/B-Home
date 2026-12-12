@@ -94,7 +94,7 @@ async function loadOrCreatePlayer(client, authUserId) {
 }
 
 async function getBarracksWallet(discordUserId) {
-  const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/, "");
+  const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\/$/, "");
   const secret = process.env.BHOME_API_SECRET || "";
   if (!base || !secret) throw new Error("Barracks wallet bridge is not configured");
   const response = await fetch(base + "/internal/marketplace/balance/" + encodeURIComponent(discordUserId), {
@@ -151,11 +151,11 @@ export default {
 
     if (url.pathname === "/api/account/discord-config" && request.method === "GET") {
       try {
-        const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/, "");
+        const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\/$/, "");
         const response = await fetch(base + "/api/status", { signal:AbortSignal.timeout(8000), cache:"no-store" });
         if (!response.ok) throw new Error("Barracks status unavailable");
         const status = await response.json();
-        if (!/^\\d{17,20}$/.test(String(status.discordClientId || ""))) throw new Error("Discord OAuth client unavailable");
+        if (!/^\d{17,20}$/.test(String(status.discordClientId || ""))) throw new Error("Discord OAuth client unavailable");
         return json({
           clientId:String(status.discordClientId),
           redirectUri:process.env.BHOME_DISCORD_REDIRECT_URI || "https://uwakinkanalang.github.io/B-Home/"
@@ -186,7 +186,7 @@ export default {
         if (!identityResponse.ok) return json({ error: "Discord authorization expired or was denied" }, 401, origin);
         const identity = await identityResponse.json();
         const discordUserId = String(identity?.id || "");
-        if (!/^\\d{17,20}$/.test(discordUserId) || identity?.bot) return json({ error: "Invalid Discord account" }, 400, origin);
+        if (!/^\d{17,20}$/.test(discordUserId) || identity?.bot) return json({ error: "Invalid Discord account" }, 400, origin);
         const wallet = await getBarracksWallet(discordUserId);
         const client = await pool.connect();
         try {
@@ -322,7 +322,7 @@ export default {
         return json({ error:"Unable to prepare wallet transaction" },500,origin);
       } finally { client.release(); }
 
-      const botBase=String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/,"");
+      const botBase=String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\/$/,"");
       let botResponse,botData;
       try {
         botResponse=await fetch(botBase+"/internal/bhome/wallet/transaction",{
