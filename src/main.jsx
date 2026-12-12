@@ -159,28 +159,35 @@ function App(){
     setCloudReady(true);
     setCloudSaveStatus('Cloud home loaded');
   };
-  const saveRoomLayout=async(roomName,layout,appearance)=>{
-    const tokenResult=await authClient.token();
-    const token=tokenResult.data?.token;
-    if(!token)throw new Error('Your sign-in session expired.');
-    const response=await fetch(BHOME_API_URL+'/api/home/layout',{
-      method:'PUT',
-      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({
-        activeRoom:roomName,
-        placements:layout.map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation})),
-        character:{hair_key:appearance.hair,outfit_key:appearance.outfit,accessory_key:appearance.accessory,companion_key:appearance.companion}
-      })
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(result.error||'Cloud save failed');
-    return result.state;
+  const cloudSaveQueue=useRef(Promise.resolve());
+  const saveRoomLayout=(roomName,layouts,appearance)=>{
+    const task=async()=>{
+      const tokenResult=await authClient.token();
+      const token=tokenResult.data?.token;
+      if(!token)throw new Error('Your sign-in session expired.');
+      const rooms=Object.fromEntries(ROOM_OPTIONS.map(name=>[name,(layouts[name]||[]).map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation}))]));
+      const response=await fetch(BHOME_API_URL+'/api/home/layout',{
+        method:'PUT',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({
+          activeRoom:roomName,
+          rooms,
+          character:{hair_key:appearance.hair,outfit_key:appearance.outfit,accessory_key:appearance.accessory,companion_key:appearance.companion}
+        })
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||'Cloud save failed');
+      return result.state;
+    };
+    const next=cloudSaveQueue.current.catch(()=>{}).then(task);
+    cloudSaveQueue.current=next;
+    return next;
   };
   const changeRoom=async(nextRoom)=>{
     if(nextRoom===room||roomSwitching)return;
     setRoomSwitching(true);
     try{
-      if(cloudReady)await saveRoomLayout(room,items,character);
+      if(cloudReady)await saveRoomLayout(room,{...roomLayouts,[room]:items},character);
       setRoomLayouts(prev=>({...prev,[room]:items}));
       setItems(roomLayouts[nextRoom]||[]);
       setSelected(null);
@@ -193,7 +200,7 @@ function App(){
     let cancelled=false;
     const timer=setTimeout(async()=>{
       try{
-        await saveRoomLayout(room,items,character);
+        await saveRoomLayout(room,{...roomLayouts,[room]:items},character);
         if(!cancelled)setCloudSaveStatus('Home saved to cloud');
       }catch{if(!cancelled)setCloudSaveStatus('Cloud save retry needed');}
     },650);
