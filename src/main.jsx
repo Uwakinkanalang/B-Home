@@ -78,6 +78,8 @@ function App(){
     setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
     setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
     setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+    setProducts(Object.fromEntries((state.products||[]).map(x=>[x.product_key,Number(x.quantity)])));
+    setProcessing(Object.fromEntries((state.processing||[]).map(x=>[x.recipe_key,{readyAt:new Date(x.ready_at).getTime()}])));
     setPlots((state.plots||[]).map(p=>({id:Number(p.plot_number),crop:p.crop_key,readyAt:p.ready_at?new Date(p.ready_at).getTime():null})));
     if(state.character)setCharacter({hair:state.character.hair_key||'hair-brown',outfit:state.character.outfit_key||'outfit-basic',accessory:state.character.accessory_key||null,companion:state.character.companion_key||null});
     if(state.home?.active_room)setRoom(state.home.active_room);
@@ -116,8 +118,7 @@ function App(){
   const itemInfo = (id)=>catalog.find(c=>c.id===id);
   const buy = (item)=>{
     if(owned.includes(item.id)){notify('Already in your furniture collection');return;}
-    if(cash<item.price){notify('Not enough bCash');return;}
-    setCash(v=>v-item.price);setOwned(v=>[...v,item.id]);notify(item.name+' added to your collection!');
+    notify('Furniture purchases are waiting for secure Barracks Bot wallet integration.');
   };
   const place = (id)=>{
     const free = items.length===0 ? {x:50,y:50} : {x:25+(items.length*13)%55,y:30+(items.length*17)%45};
@@ -151,38 +152,37 @@ function App(){
     if(!cloudReady){notify('Sign in to harvest and save your garden');return;}
     farmAction('harvest',plot.id,plot.crop);
   };
+  const kitchenAction=async(action,recipe)=>{
+    if(!cloudReady){notify('Sign in to use the kitchen and save progress');return;}
+    try{
+      const tokenResult=await authClient.token();
+      const token=tokenResult.data?.token;
+      if(!token)throw new Error('Sign in to save kitchen progress.');
+      const response=await fetch(BHOME_API_URL+'/api/kitchen/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,recipeKey:recipe.id})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'Kitchen action failed');
+      const state=result.state;
+      setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+      setProducts(Object.fromEntries((state.products||[]).map(x=>[x.product_key,Number(x.quantity)])));
+      setProcessing(Object.fromEntries((state.processing||[]).map(x=>[x.recipe_key,{readyAt:new Date(x.ready_at).getTime()}])));
+      notify(action==='start'?recipe.name+' is processing!':recipe.name+' collected!');
+    }catch(error){notify(error.message||'Kitchen action failed');}
+  };
   const processCrop=(recipe)=>{
-    if((harvest[recipe.crop]||0)<recipe.input){notify('You need '+recipe.input+' '+recipe.crop+' to make this.');return;}
     if(processing[recipe.id]){notify('This recipe is already processing.');return;}
-    setHarvest(v=>({...v,[recipe.crop]:v[recipe.crop]-recipe.input}));
-    setProcessing(v=>({...v,[recipe.id]:{readyAt:Date.now()+recipe.seconds*1000}}));
-    notify(recipe.name+' is processing!');
+    kitchenAction('start',recipe);
   };
   const collectProduct=(recipe)=>{
     if(!processing[recipe.id]||clock<processing[recipe.id].readyAt)return;
-    setProcessing(v=>{const next={...v};delete next[recipe.id];return next;});
-    setProducts(v=>({...v,[recipe.id]:(v[recipe.id]||0)+1}));
-    notify(recipe.name+' is ready!');
+    kitchenAction('collect',recipe);
   };
-  const sellProduct=(recipe)=>{
-    if(!(products[recipe.id]>0)){notify('No '+recipe.name+' in your pantry.');return;}
-    setProducts(v=>({...v,[recipe.id]:v[recipe.id]-1}));setCash(v=>v+recipe.value);
-    notify('Sold '+recipe.name+' for ₱'+recipe.value+' bCash');
-  };
-  const sell=(crop)=>{
-    if(!(harvest[crop.id]>0)){notify('No '+crop.name+' in your harvest bag');return;}
-    setHarvest(v=>({...v,[crop.id]:v[crop.id]-1}));
-    setCash(v=>v+crop.sell);notify('Sold '+crop.name+' for ₱'+crop.sell+' bCash');
-  };
-  const buySeed=(crop)=>{
-    if(cash<crop.seed){notify('Not enough bCash');return;}
-    setCash(v=>v-crop.seed);setSeeds(v=>({...v,[crop.id]:(v[crop.id]||0)+1}));notify(crop.name+' seed purchased');
-  };
+  const sellProduct=()=>notify('Real bCash sales will unlock when Barracks Bot wallet integration is connected.');
+  const sell=()=>notify('Real bCash sales will unlock when Barracks Bot wallet integration is connected.');
+  const buySeed=()=>notify('Seed purchases are waiting for secure Barracks Bot wallet integration.');
   const filtered = useMemo(()=>catalog.filter(c=>category==='All'||c.category===category),[category]);
   const buyLook=(look)=>{
     if(ownedLooks.includes(look.id)){equipLook(look);return;}
-    if(cash<look.price){notify('Not enough bCash');return;}
-    setCash(v=>v-look.price);setOwnedLooks(v=>[...v,look.id]);equipLook(look);notify(look.name+' purchased and equipped!');
+    notify('Outfit purchases are waiting for secure Barracks Bot wallet integration.');
   };
   const equipLook=(look)=>{
     setCharacter(v=>({...v,[look.type==='Hair'?'hair':look.type==='Outfit'?'outfit':look.type==='Companion'?'companion':'accessory']:look.id}));
