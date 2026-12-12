@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2 } from 'lucide-react';
+import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2, UserRound, Sparkles } from 'lucide-react';
 import './style.css';
 import AuthPanel from './AuthPanel';
 
@@ -18,6 +18,20 @@ const crops = [
   { id:'carrot', name:'Carrot', seed:40, sell:110, time:'Ready in 20 sec', icon:'🥕' },
   { id:'tomato', name:'Tomato', seed:65, sell:175, time:'Ready in 35 sec', icon:'🍅' },
   { id:'strawberry', name:'Strawberry', seed:100, sell:280, time:'Ready in 50 sec', icon:'🍓' }
+];
+const looks = [
+  {id:'hair-brown',type:'Hair',name:'Chestnut Hair',price:0,emoji:'🟤'},
+  {id:'hair-blonde',type:'Hair',name:'Honey Blonde',price:650,emoji:'🌟'},
+  {id:'hair-pink',type:'Hair',name:'Cotton Candy Hair',price:1200,emoji:'🌸'},
+  {id:'outfit-basic',type:'Outfit',name:'Comfy Overalls',price:0,emoji:'👕'},
+  {id:'outfit-hoodie',type:'Outfit',name:'Cozy Hoodie',price:900,emoji:'🧥'},
+  {id:'outfit-dress',type:'Outfit',name:'Garden Dress',price:1400,emoji:'👗'},
+  {id:'outfit-suit',type:'Outfit',name:'Sunday Suit',price:2200,emoji:'🤵'},
+  {id:'hat-beret',type:'Accessory',name:'Cute Beret',price:500,emoji:'🎨'},
+  {id:'hat-crown',type:'Accessory',name:'Flower Crown',price:750,emoji:'🌼'},
+  {id:'glasses',type:'Accessory',name:'Round Glasses',price:400,emoji:'👓'},
+  {id:'bag',type:'Accessory',name:'Mini Satchel',price:600,emoji:'🎒'},
+  {id:'pet',type:'Companion',name:'Tiny Bunny',price:1800,emoji:'🐰'}
 ];
 const initialItems = [
   { uid:1, item:'sofa', x:36, y:57, rotation:0 },
@@ -38,6 +52,9 @@ function App(){
   const [plots,setPlots] = useState([{id:1,crop:'carrot',readyAt:Date.now()+20000},{id:2,crop:null},{id:3,crop:null},{id:4,crop:null}]);
   const [toast,setToast] = useState('');
   const [category,setCategory] = useState('All');
+  const [lookCategory,setLookCategory] = useState('All');
+  const [character,setCharacter] = useState({hair:'hair-brown',outfit:'outfit-basic',accessory:null,companion:null});
+  const [ownedLooks,setOwnedLooks] = useState(['hair-brown','outfit-basic']);
   const [room,setRoom] = useState('Living Room');
   const notify = (s)=>{setToast(s);setTimeout(()=>setToast(''),2200)};
   const selectedItem = items.find(i=>i.uid===selected);
@@ -77,16 +94,26 @@ function App(){
     setCash(v=>v-crop.seed);setSeeds(v=>({...v,[crop.id]:(v[crop.id]||0)+1}));notify(crop.name+' seed purchased');
   };
   const filtered = useMemo(()=>catalog.filter(c=>category==='All'||c.category===category),[category]);
+  const buyLook=(look)=>{
+    if(ownedLooks.includes(look.id)){equipLook(look);return;}
+    if(cash<look.price){notify('Not enough bCash');return;}
+    setCash(v=>v-look.price);setOwnedLooks(v=>[...v,look.id]);equipLook(look);notify(look.name+' purchased and equipped!');
+  };
+  const equipLook=(look)=>{
+    setCharacter(v=>({...v,[look.type==='Hair'?'hair':look.type==='Outfit'?'outfit':look.type==='Companion'?'companion':'accessory']:look.id}));
+    notify(look.name+' equipped!');
+  };
+  const lookEmoji=(id)=>looks.find(x=>x.id===id)?.emoji||'🐣';
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">🏡</div><div><b>B-HOME</b><small>YOUR LITTLE WORLD</small></div></div>
       <div className="profile"><div className="avatar">🐣</div><div><b>My Home</b><small>Homeowner · Level 1</small></div><span className="online-dot"/></div>
       <div className="nav-label">YOUR SPACE</div>
-      {[['home',Home,'My Home'],['shop',Store,'Furniture Shop'],['farm',Sprout,'Garden & Farm'],['inventory',Package,'My Collection']].map(([id,Icon,label])=><button key={id} className={'nav-button '+(tab===id?'active':'')} onClick={()=>setTab(id)}><Icon size={18}/>{label}<ChevronRight size={15} className="nav-arrow"/></button>)}
+      {[['home',Home,'My Home'],['shop',Store,'Furniture Shop'],['farm',Sprout,'Garden & Farm'],['inventory',Package,'My Collection'],['character',UserRound,'My Character']].map(([id,Icon,label])=><button key={id} className={'nav-button '+(tab===id?'active':'')} onClick={()=>setTab(id)}><Icon size={18}/>{label}<ChevronRight size={15} className="nav-arrow"/></button>)}
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel/><div className="wallet"><span>🪙</span><div><small>YOUR BALANCE</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="Wallet"><Plus size={17}/></button></div></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel/><div className="wallet"><span>🪙</span><div><small>YOUR BALANCE</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="Wallet"><Plus size={17}/></button></div></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
@@ -106,6 +133,16 @@ function App(){
       </section>}
       {tab==='shop'&&<section className="content"><div className="welcome-row"><div><h2>Find your next favorite piece <span>🪴</span></h2><p>Little details make a house feel like home.</p></div><div className="collection-count">🧺 {owned.length} owned</div></div><div className="category-tabs">{['All','Living','Bedroom','Decor'].map(c=><button className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div><div className="shop-grid">{filtered.map(c=><div className="shop-card" key={c.id}><div className="shop-art">{c.icon}</div><div className="shop-info"><small>{c.category}</small><b>{c.name}</b><div className="shop-buy"><strong>🪙 ₱{c.price.toLocaleString()}</strong><button disabled={owned.includes(c.id)} onClick={()=>buy(c)}>{owned.includes(c.id)?'Owned':'Buy'}</button></div></div></div>)}</div></section>}
       {tab==='farm'&&<section className="content"><div className="welcome-row"><div><h2>A garden full of possibilities <span>🌷</span></h2><p>Plant seeds, harvest crops, and sell them for bCash.</p></div><div className="collection-count">🌱 Your seed pouch</div></div><div className="farm-layout"><div className="garden-card"><div className="garden-heading"><div><span className="eyebrow">OUTDOORS</span><h3>My little garden</h3></div><span>☁️ &nbsp; Sunny day</span></div><div className="plots">{plots.map(p=>{const c=crops.find(x=>x.id===p.crop);const ready=p.readyAt&&clock>=p.readyAt;return <div className="plot" key={p.id}>{c?<><span className="crop-art">{ready?c.icon:'🌱'}</span><b>{ready?'Ready!':c.name}</b>{ready?<button onClick={()=>harvestPlot(p)}>Harvest</button>:<small>Growing...</small>}</>:<><span className="empty-plot">＋</span><b>Empty plot</b><select defaultValue="" onChange={e=>{const crop=crops.find(x=>x.id===e.target.value);if(crop)plant(p.id,crop);e.target.value='';}}><option value="" disabled>Plant seed</option>{crops.map(c=><option value={c.id}>{c.name} · {seeds[c.id]||0} seeds</option>)}</select></>}</div>})}</div><p className="farm-hint">🌿 Crops take a little time to grow. Come back to harvest them!</p></div><div className="farm-side"><div className="seed-card"><h3><ShoppingBasket size={18}/> Seed shop</h3>{crops.map(c=><div className="seed-row"><span>{c.icon}</span><div><b>{c.name} seeds</b><small>₱{c.seed} each</small></div><button onClick={()=>buySeed(c)}>Buy</button></div>)}</div><div className="harvest-card"><h3>🧺 Harvest basket</h3>{crops.map(c=><div className="harvest-row"><span>{c.icon} {c.name}</span><b>×{harvest[c.id]||0}</b><button disabled={!harvest[c.id]} onClick={()=>sell(c)}>Sell ₱{c.sell}</button></div>)}</div></div></div></section>}
+      {tab==='character'&&<section className="content character-content">
+        <div className="welcome-row"><div><h2>A look that's all yours <span>✨</span></h2><p>Customize your homeowner, then shop for outfits and cute accessories.</p></div><div className="collection-count">👚 {ownedLooks.length} items owned</div></div>
+        <div className="character-layout">
+          <div className="character-preview-card"><span className="eyebrow">YOUR HOMEOWNER</span><div className="character-stage"><div className="character-sun">☀️</div><div className="character-avatar"><div className="char-hair">{lookEmoji(character.hair)}</div><div className="char-face">🐣</div><div className="char-outfit">{lookEmoji(character.outfit)}</div>{character.accessory&&<div className="char-accessory">{lookEmoji(character.accessory)}</div>}</div>{character.companion&&<div className="char-companion">{lookEmoji(character.companion)}</div>}</div><h3>My Homeowner</h3><p>Your little world, your own style.</p><div className="equipped-list"><span>Hair: <b>{looks.find(x=>x.id===character.hair)?.name}</b></span><span>Outfit: <b>{looks.find(x=>x.id===character.outfit)?.name}</b></span><span>Accessory: <b>{looks.find(x=>x.id===character.accessory)?.name||'None'}</b></span></div></div>
+          <div className="character-shop"><div className="character-shop-head"><div><span className="eyebrow">DRESS UP & EXPRESS</span><h3>Wardrobe & accessory shop</h3></div><Sparkles color="#87996f"/></div>
+            <div className="category-tabs">{['All','Hair','Outfit','Accessory','Companion'].map(x=><button className={lookCategory===x?'selected':''} onClick={()=>setLookCategory(x)}>{x}</button>)}</div>
+            <div className="look-grid">{looks.filter(x=>lookCategory==='All'||x.type===lookCategory).map(x=><div className="look-card" key={x.id}><div className="look-art">{x.emoji}</div><div className="look-meta"><small>{x.type}</small><b>{x.name}</b><strong>{x.price===0?'FREE':'🪙 ₱'+x.price.toLocaleString()}</strong><button onClick={()=>buyLook(x)}>{ownedLooks.includes(x.id)?'Equip':'Buy & Equip'}</button></div></div>)}</div>
+          </div>
+        </div>
+      </section>}
       {tab==='inventory'&&<section className="content"><div className="welcome-row"><div><h2>All your lovely things <span>🧸</span></h2><p>Your furniture collection, ready whenever you want a little change.</p></div></div><div className="inventory-grid">{owned.map(id=>{const c=itemInfo(id);return <div className="inventory-item"><span>{c.icon}</span><div><b>{c.name}</b><small>{items.some(i=>i.item===id)?'Placed in your home':'In your collection'}</small></div><button onClick={()=>{place(id);setTab('home')}} disabled={items.some(i=>i.item===id)}>Place</button></div>})}</div></section>}
     </main>
     {toast&&<div className="toast">{toast}</div>}
