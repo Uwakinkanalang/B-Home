@@ -23,9 +23,9 @@ export default function AuthPanel(){
       const response=await fetch(API_URL+'/api/state',{headers:{Authorization:'Bearer '+token}});
       if(!response.ok) throw new Error(response.status===401?'Session expired':'Cloud profile unavailable');
       const state=await response.json();
-      setCloudStatus('Cloud profile connected · '+state.player.display_name);
+      setCloudStatus('Account connected · '+state.player.display_name+' · cloud save pending');
     }catch{
-      setCloudStatus('Signed in · cloud save setup in progress');
+      setCloudStatus('Signed in · cloud save pending');
     }
   }
 
@@ -34,7 +34,7 @@ export default function AuthPanel(){
       const current=data?.user?data:null;
       setSession(current);
       if(current) await connectCloud();
-      else setCloudStatus('Cloud save setup in progress');
+      else setCloudStatus('Cloud save pending');
     }).catch(()=>setCloudStatus('Cloud save setup in progress'));
   },[]);
 
@@ -60,7 +60,7 @@ export default function AuthPanel(){
   }
   return <div className="auth-area">
     {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in</button>}
-    {session?.user&&<span className="cloud-status" title="Your game progress is still stored locally until cloud save sync is completed.">{cloudStatus.includes('connected')?<Cloud size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
+    {session?.user&&<span className="cloud-status" title="Your account is connected, but gameplay progress is not synced to the cloud yet.">{cloudStatus.includes('connected')?<Cloud size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
     {open&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-dialog" onClick={e=>e.stopPropagation()}>
       <button className="auth-close" onClick={()=>setOpen(false)}><X size={17}/></button>
       <div className="auth-emoji">🏡</div><h2>{mode==='signup'?'Create your home account':'Welcome back!'}</h2><p>Save your home and garden across devices.</p>
