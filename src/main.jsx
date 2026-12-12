@@ -237,6 +237,7 @@ function App(){
     const free = items.length===0 ? {x:50,y:68} : {x:25+(items.length*13)%50,y:55+(items.length*11)%30};
     const uid=Date.now();setItems(v=>[...v,{uid,item:id,...free,rotation:0}]);setSelected(uid);notify('Furniture placed!');
   };
+  const placeIn3D=(uid,x,y)=>setItems(v=>v.map(i=>i.uid===uid?{...i,x:Math.max(12,Math.min(88,x)),y:Math.max(48,Math.min(91,y))}:i));
   const moveSelected=(axis,delta)=>setItems(v=>v.map(i=>i.uid===selected?{...i,[axis]:Math.max(axis==='x'?12:48,Math.min(axis==='x'?88:91,i[axis]+delta))}:i));
   const rotate=()=>setItems(v=>v.map(i=>i.uid===selected?{...i,rotation:(i.rotation+45)%360}:i));
   const remove=()=>{setItems(v=>v.filter(i=>i.uid!==selected));setSelected(null);notify('Moved back to your furniture collection');};
@@ -375,7 +376,7 @@ function App(){
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
           <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
-            <House3D room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} character={character}/>
+            <House3D room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} onPlace={placeIn3D} character={character}/>
             <div className="room-footer"><div><b>{room}</b><small>{items.length} furniture · tap floor to walk</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
           <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
