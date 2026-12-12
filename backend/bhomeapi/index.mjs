@@ -124,7 +124,7 @@ async function getBarracksWallet(discordUserId) {
 async function readState(client, player) {
   const [wallet, home, furniture, placements, plots, seeds, crops, products, processing, wardrobe, character] = await Promise.all([
     client.query("SELECT bcash_balance, source, last_synced_at FROM player_wallets WHERE player_id=$1", [player.id]),
-    client.query("SELECT name, active_room, room_expansions, garden_expansions FROM homes WHERE player_id=$1", [player.id]),
+    client.query("SELECT name, active_room, room_expansions, garden_expansions, garden_xp, garden_level FROM homes WHERE player_id=$1", [player.id]),
     client.query("SELECT item_key, quantity FROM player_furniture WHERE player_id=$1 ORDER BY item_key", [player.id]),
     client.query("SELECT item_key, room_key, x, y, rotation, z_index FROM furniture_placements WHERE player_id=$1 ORDER BY z_index,id", [player.id]),
     client.query("SELECT plot_number, crop_key, planted_at, ready_at FROM garden_plots WHERE player_id=$1 ORDER BY plot_number", [player.id]),
@@ -241,7 +241,7 @@ export default {
       const action = body?.action;
       const itemKey = body?.itemKey;
       const clientRequestId = body?.requestId;
-      const actions = new Set(["buy_seed","sell_crop","sell_product","buy_furniture","buy_look"]);
+      const actions = new Set(["buy_seed","sell_crop","sell_product","buy_furniture","buy_look","buy_garden_expansion"]);
       if (!actions.has(action) || typeof itemKey !== "string" || itemKey.length < 1 || itemKey.length > 80 ||
           typeof clientRequestId !== "string" || !/^[A-Za-z0-9_-]{8,80}$/.test(clientRequestId)) {
         return json({ error:"Invalid wallet action" },400,origin);
@@ -313,6 +313,21 @@ export default {
               await client.query("ROLLBACK");
               return json({ error:"You already own this furniture" },409,origin);
             }
+          } else if (action === "buy_garden_expansion") {
+            if (itemKey !== "garden-expansion") {
+              await client.query("ROLLBACK");
+              return json({ error:"Invalid garden expansion" },400,origin);
+            }
+            const homeResult=await client.query("SELECT garden_expansions FROM homes WHERE player_id=$1 FOR UPDATE",[player.id]);
+            const expansions=Number(homeResult.rows[0]?.garden_expansions||0);
+            if (expansions>=10) {
+              await client.query("ROLLBACK");
+              return json({ error:"Your garden has reached its maximum size" },409,origin);
+            }
+            const price=500000*(expansions+1);
+            catalogItem={price,active:true};
+            reason="garden_expansion";
+            delta=-price;
           } else {
             const result=await client.query("SELECT price_bcash AS price,active,item_type FROM character_catalog WHERE item_key=$1",[itemKey]);
             catalogItem=result.rows[0];
@@ -387,6 +402,12 @@ export default {
             await finalClient.query("INSERT INTO player_furniture (player_id,item_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,item_key) DO UPDATE SET quantity=player_furniture.quantity+1",[saved.player_id,saved.item_key]);
           } else if (saved.action==="buy_look") {
             await finalClient.query("INSERT INTO player_wardrobe (player_id,item_key) VALUES ($1,$2) ON CONFLICT (player_id,item_key) DO NOTHING",[saved.player_id,saved.item_key]);
+          } else if (saved.action==="buy_garden_expansion") {
+            const homeResult=await finalClient.query("SELECT garden_expansions FROM homes WHERE player_id=$1 FOR UPDATE",[saved.player_id]);
+            const expansion=Number(homeResult.rows[0]?.garden_expansions||0)+1;
+            const firstPlot=(expansion-1)*4+5;
+            await finalClient.query("INSERT INTO garden_plots (player_id,plot_number) SELECT $1,n FROM generate_series($2::int,$3::int) n ON CONFLICT (player_id,plot_number) DO NOTHING",[saved.player_id,firstPlot,firstPlot+3]);
+            await finalClient.query("UPDATE homes SET garden_expansions=$2,updated_at=now() WHERE player_id=$1",[saved.player_id,expansion]);
           }
           await finalClient.query("UPDATE bhome_wallet_action_ledger SET status='completed',wallet_after=$2,updated_at=now() WHERE request_id=$1",[saved.request_id,Number(botData.wallet)]);
         }
@@ -594,6 +615,7 @@ export default {
             "UPDATE garden_plots SET crop_key=$3,planted_at=now(),ready_at=now()+($4::int * interval '1 second') WHERE player_id=$1 AND plot_number=$2",
             [player.id,plotNumber,cropKey,cropResult.rows[0].grow_seconds]
           );
+          await client.query("UPDATE homes SET garden_xp=garden_xp+2,garden_level=1+floor(sqrt((garden_xp+2)/100.0))::int,updated_at=now() WHERE player_id=$1",[player.id]);
         } else {
           if (!plot.crop_key || !plot.ready_at || new Date(plot.ready_at).getTime() > Date.now()) {
             await client.query("ROLLBACK");
@@ -608,6 +630,7 @@ export default {
             "UPDATE garden_plots SET crop_key=NULL,planted_at=NULL,ready_at=NULL WHERE player_id=$1 AND plot_number=$2",
             [player.id,plotNumber]
           );
+          await client.query("UPDATE homes SET garden_xp=garden_xp+10,garden_level=1+floor(sqrt((garden_xp+10)/100.0))::int,updated_at=now() WHERE player_id=$1",[player.id]);
         }
         const state = await readState(client,player);
         await client.query("COMMIT");
