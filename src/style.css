@@ -294,7 +294,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 /* Walkable 3D dollhouse experience */
 .house3d-wrap{position:relative;width:100%;height:clamp(430px,62vh,680px);min-height:430px;background:#dce9e8;overflow:hidden;isolation:isolate;touch-action:pan-y}
 .house3d-stage{position:absolute;inset:0}
-.house3d-stage canvas{display:block;width:100%;height:100%;outline:0;touch-action:pan-y}
+.house3d-stage canvas{display:block;width:100%;height:100%;outline:0;touch-action:none;cursor:grab}.house3d-stage canvas:active{cursor:grabbing}
 .house-hud{position:absolute;z-index:5;pointer-events:none;color:#51483d}
 .house3d-top{top:14px;left:15px;right:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border:1px solid #ffffffa8;border-radius:12px;background:#fffaf0df;backdrop-filter:blur(8px)}
 .house3d-top span{font-size:11px;font-weight:800;letter-spacing:.08em}
@@ -313,3 +313,8 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
  .house3d-help{right:9px;bottom:14px;max-width:145px;text-align:right;font-size:9px}
  .home-layout{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Direct 3D furnishing controls */
+.house3d-help{max-width:260px;line-height:1.45;box-shadow:0 3px 14px #4e493e16}
+.house3d-top small{line-height:1.4}
+@media(max-width:760px){.house3d-help{max-width:155px}.house3d-top span{font-size:10px}}
