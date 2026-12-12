@@ -61,7 +61,7 @@ function makeRoomLabel(text,x,z,group){
  const texture=new THREE.CanvasTexture(canvas);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);group.add(mesh);
 }
-export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,onPlace,character,editMode=false}){
+export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,onPlace,character,editMode=false,fullscreen=false,onToggleFullscreen}){
  const [interaction,setInteraction]=useState('');
  const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});const furnitureTargets=useRef([]);const editModeRef=useRef(editMode);useEffect(()=>{editModeRef.current=editMode;if(editMode){joy.current={x:0,z:0};}},[editMode]);
  useEffect(()=>{
@@ -254,7 +254,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
  const setJoy=(e)=>{const rect=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-(rect.left+rect.width/2))/(rect.width/2);const dz=(e.clientY-(rect.top+rect.height/2))/(rect.height/2);const len=Math.hypot(dx,dz)||1;joy.current={x:dx/len,z:dz/len};};
  const stopJoy=()=>{joy.current={x:0,z:0};};
  return <div className="house3d-wrap">
-  <div className="house3d-stage" ref={mount}/>
+  <div className="house3d-stage" ref={mount}/>{fullscreen&&<button type="button" className="house3d-exit-fullscreen" onClick={onToggleFullscreen}>✕ Exit full screen</button>}
   <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · avoid furniture collisions · E to interact</small></div>
   <div className="house-hud house3d-controls"><div className="house3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setJoy(e);}} onPointerMove={e=>{if(e.buttons)setJoy(e);}} onPointerUp={stopJoy} onPointerCancel={stopJoy}><span>✥</span></div><div className="house3d-hint">MOVE</div></div>
   <div className="house-hud house3d-help">WASD / joystick to walk · E or tap furniture to use it · press E again to stop</div>{interaction&&<div className="house-hud house3d-interaction">✨ {interaction}</div>}
