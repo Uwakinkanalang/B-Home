@@ -67,3 +67,7 @@ npm run build:api
 - Six crops: carrot, tomato, strawberry, corn, blueberry, and pumpkin.
 - Six matching kitchen recipes with server-timed processing and server-priced sales.
 - Live countdown timers on growing garden plots.
+
+- Server-calculated Garden XP: planting grants 2 XP and harvesting grants 10 XP; garden level is persisted in PostgreSQL.
+- Garden expansion purchases unlock four additional plots at a time, with escalating server-priced bCash costs and a 44-plot maximum.
+- Strawberry seeds unlock at Garden Level 2; both seed purchases and planting are checked against the server-side unlock level.
