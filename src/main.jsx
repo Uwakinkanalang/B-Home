@@ -19,6 +19,11 @@ const crops = [
   { id:'tomato', name:'Tomato', seed:65, sell:175, time:'Ready in 35 sec', icon:'🍅' },
   { id:'strawberry', name:'Strawberry', seed:100, sell:280, time:'Ready in 50 sec', icon:'🍓' }
 ];
+const recipes = [
+  {id:'carrot-juice',name:'Carrot Juice',crop:'carrot',input:3,seconds:45,value:390,icon:'🧃'},
+  {id:'tomato-sauce',name:'Tomato Sauce',crop:'tomato',input:3,seconds:60,value:650,icon:'🥫'},
+  {id:'strawberry-jam',name:'Strawberry Jam',crop:'strawberry',input:3,seconds:90,value:1050,icon:'🍯'}
+];
 const looks = [
   {id:'hair-brown',type:'Hair',name:'Chestnut Hair',price:0,emoji:'🟤'},
   {id:'hair-blonde',type:'Hair',name:'Honey Blonde',price:650,emoji:'🌟'},
@@ -52,6 +57,8 @@ function App(){
   const [owned,setOwned] = useState(()=>readSaved('bhome.owned',['sofa','table','plant','rug']));
   const [seeds,setSeeds] = useState(()=>readSaved('bhome.seeds',{carrot:3,tomato:1,strawberry:0}));
   const [harvest,setHarvest] = useState(()=>readSaved('bhome.harvest',{}));
+  const [products,setProducts] = useState(()=>readSaved('bhome.products',{}));
+  const [processing,setProcessing] = useState(()=>readSaved('bhome.processing',{}));
   const [plots,setPlots] = useState(()=>readSaved('bhome.plots',[{id:1,crop:'carrot',readyAt:Date.now()+20000},{id:2,crop:null},{id:3,crop:null},{id:4,crop:null}]));
   const [toast,setToast] = useState('');
   const [category,setCategory] = useState('All');
@@ -64,6 +71,8 @@ function App(){
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
   useEffect(()=>{localStorage.setItem('bhome.seeds',JSON.stringify(seeds));},[seeds]);
   useEffect(()=>{localStorage.setItem('bhome.harvest',JSON.stringify(harvest));},[harvest]);
+  useEffect(()=>{localStorage.setItem('bhome.products',JSON.stringify(products));},[products]);
+  useEffect(()=>{localStorage.setItem('bhome.processing',JSON.stringify(processing));},[processing]);
   useEffect(()=>{localStorage.setItem('bhome.plots',JSON.stringify(plots));},[plots]);
   useEffect(()=>{localStorage.setItem('bhome.character',JSON.stringify(character));},[character]);
   useEffect(()=>{localStorage.setItem('bhome.ownedLooks',JSON.stringify(ownedLooks));},[ownedLooks]);
@@ -96,6 +105,24 @@ function App(){
     setHarvest(v=>({...v,[crop.id]:(v[crop.id]||0)+1}));
     setPlots(v=>v.map(p=>p.id===plot.id?{...p,crop:null,readyAt:null}:p));
     notify(crop.name+' harvested! Process or sell it.');
+  };
+  const processCrop=(recipe)=>{
+    if((harvest[recipe.crop]||0)<recipe.input){notify('You need '+recipe.input+' '+recipe.crop+' to make this.');return;}
+    if(processing[recipe.id]){notify('This recipe is already processing.');return;}
+    setHarvest(v=>({...v,[recipe.crop]:v[recipe.crop]-recipe.input}));
+    setProcessing(v=>({...v,[recipe.id]:{readyAt:Date.now()+recipe.seconds*1000}}));
+    notify(recipe.name+' is processing!');
+  };
+  const collectProduct=(recipe)=>{
+    if(!processing[recipe.id]||clock<processing[recipe.id].readyAt)return;
+    setProcessing(v=>{const next={...v};delete next[recipe.id];return next;});
+    setProducts(v=>({...v,[recipe.id]:(v[recipe.id]||0)+1}));
+    notify(recipe.name+' is ready!');
+  };
+  const sellProduct=(recipe)=>{
+    if(!(products[recipe.id]>0)){notify('No '+recipe.name+' in your pantry.');return;}
+    setProducts(v=>({...v,[recipe.id]:v[recipe.id]-1}));setCash(v=>v+recipe.value);
+    notify('Sold '+recipe.name+' for ₱'+recipe.value+' bCash');
   };
   const sell=(crop)=>{
     if(!(harvest[crop.id]>0)){notify('No '+crop.name+' in your harvest bag');return;}
@@ -145,7 +172,7 @@ function App(){
         <div className="bottom-cards"><button onClick={()=>setTab('farm')}><span className="mini-icon green">🌻</span><div><b>Your garden</b><small>Grow crops and earn bCash</small></div><ChevronRight/></button><button onClick={()=>setTab('shop')}><span className="mini-icon peach">🪑</span><div><b>Make it cozy</b><small>Find something lovely for your home</small></div><ChevronRight/></button></div>
       </section>}
       {tab==='shop'&&<section className="content"><div className="welcome-row"><div><h2>Find your next favorite piece <span>🪴</span></h2><p>Little details make a house feel like home.</p></div><div className="collection-count">🧺 {owned.length} owned</div></div><div className="category-tabs">{['All','Living','Bedroom','Decor'].map(c=><button className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div><div className="shop-grid">{filtered.map(c=><div className="shop-card" key={c.id}><div className="shop-art">{c.icon}</div><div className="shop-info"><small>{c.category}</small><b>{c.name}</b><div className="shop-buy"><strong>🪙 ₱{c.price.toLocaleString()}</strong><button disabled={owned.includes(c.id)} onClick={()=>buy(c)}>{owned.includes(c.id)?'Owned':'Buy'}</button></div></div></div>)}</div></section>}
-      {tab==='farm'&&<section className="content"><div className="welcome-row"><div><h2>A garden full of possibilities <span>🌷</span></h2><p>Plant seeds, harvest crops, and sell them for bCash.</p></div><div className="collection-count">🌱 Your seed pouch</div></div><div className="farm-layout"><div className="garden-card"><div className="garden-heading"><div><span className="eyebrow">OUTDOORS</span><h3>My little garden</h3></div><span>☁️ &nbsp; Sunny day</span></div><div className="plots">{plots.map(p=>{const c=crops.find(x=>x.id===p.crop);const ready=p.readyAt&&clock>=p.readyAt;return <div className="plot" key={p.id}>{c?<><span className="crop-art">{ready?c.icon:'🌱'}</span><b>{ready?'Ready!':c.name}</b>{ready?<button onClick={()=>harvestPlot(p)}>Harvest</button>:<small>Growing...</small>}</>:<><span className="empty-plot">＋</span><b>Empty plot</b><select defaultValue="" onChange={e=>{const crop=crops.find(x=>x.id===e.target.value);if(crop)plant(p.id,crop);e.target.value='';}}><option value="" disabled>Plant seed</option>{crops.map(c=><option value={c.id}>{c.name} · {seeds[c.id]||0} seeds</option>)}</select></>}</div>})}</div><p className="farm-hint">🌿 Crops take a little time to grow. Come back to harvest them!</p></div><div className="farm-side"><div className="seed-card"><h3><ShoppingBasket size={18}/> Seed shop</h3>{crops.map(c=><div className="seed-row"><span>{c.icon}</span><div><b>{c.name} seeds</b><small>₱{c.seed} each</small></div><button onClick={()=>buySeed(c)}>Buy</button></div>)}</div><div className="harvest-card"><h3>🧺 Harvest basket</h3>{crops.map(c=><div className="harvest-row"><span>{c.icon} {c.name}</span><b>×{harvest[c.id]||0}</b><button disabled={!harvest[c.id]} onClick={()=>sell(c)}>Sell ₱{c.sell}</button></div>)}</div></div></div></section>}
+      {tab==='farm'&&<section className="content"><div className="welcome-row"><div><h2>A garden full of possibilities <span>🌷</span></h2><p>Plant seeds, harvest crops, and sell them for bCash.</p></div><div className="collection-count">🌱 Your seed pouch</div></div><div className="farm-layout"><div className="garden-card"><div className="garden-heading"><div><span className="eyebrow">OUTDOORS</span><h3>My little garden</h3></div><span>☁️ &nbsp; Sunny day</span></div><div className="plots">{plots.map(p=>{const c=crops.find(x=>x.id===p.crop);const ready=p.readyAt&&clock>=p.readyAt;return <div className="plot" key={p.id}>{c?<><span className="crop-art">{ready?c.icon:'🌱'}</span><b>{ready?'Ready!':c.name}</b>{ready?<button onClick={()=>harvestPlot(p)}>Harvest</button>:<small>Growing...</small>}</>:<><span className="empty-plot">＋</span><b>Empty plot</b><select defaultValue="" onChange={e=>{const crop=crops.find(x=>x.id===e.target.value);if(crop)plant(p.id,crop);e.target.value='';}}><option value="" disabled>Plant seed</option>{crops.map(c=><option value={c.id}>{c.name} · {seeds[c.id]||0} seeds</option>)}</select></>}</div>})}</div><p className="farm-hint">🌿 Crops take a little time to grow. Come back to harvest them!</p></div><div className="farm-side"><div className="seed-card"><h3><ShoppingBasket size={18}/> Seed shop</h3>{crops.map(c=><div className="seed-row"><span>{c.icon}</span><div><b>{c.name} seeds</b><small>₱{c.seed} each</small></div><button onClick={()=>buySeed(c)}>Buy</button></div>)}</div><div className="harvest-card"><h3>🧺 Harvest basket</h3>{crops.map(c=><div className="harvest-row"><span>{c.icon} {c.name}</span><b>×{harvest[c.id]||0}</b><button disabled={!harvest[c.id]} onClick={()=>sell(c)}>Sell ₱{c.sell}</button></div>)}</div><div className="processing-card"><h3>🍳 Kitchen processing</h3><p className="processing-hint">Turn 3 harvested crops into a higher-value product.</p>{recipes.map(r=>{const job=processing[r.id];const ready=job&&clock>=job.readyAt;return <div className="recipe-row" key={r.id}><span>{r.icon}</span><div className="recipe-info"><b>{r.name}</b><small>{r.input} {r.crop} · {r.seconds}s · Sell ₱{r.value}</small>{job&&<small>{ready?'Ready to collect':Math.ceil((job.readyAt-clock)/1000)+' sec remaining'}</small>}</div>{job?<button disabled={!ready} onClick={()=>collectProduct(r)}>{ready?'Collect':'Working'}</button>:<button disabled={(harvest[r.crop]||0)<r.input} onClick={()=>processCrop(r)}>Make</button>}</div>})}<div className="pantry-title">📦 Finished goods</div>{recipes.map(r=><div className="harvest-row" key={r.id}><span>{r.icon} {r.name}</span><b>×{products[r.id]||0}</b><button disabled={!products[r.id]} onClick={()=>sellProduct(r)}>Sell ₱{r.value}</button></div>)}</div></div></div></section>}
       {tab==='character'&&<section className="content character-content">
         <div className="welcome-row"><div><h2>A look that's all yours <span>✨</span></h2><p>Customize your homeowner, then shop for outfits and cute accessories.</p></div><div className="collection-count">👚 {ownedLooks.length} items owned</div></div>
         <div className="character-layout">
