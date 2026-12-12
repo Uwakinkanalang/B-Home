@@ -161,6 +161,43 @@ export default {
 
 
 
+    if (url.pathname === "/api/account/discord-session-link" && request.method === "POST") {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const account = await client.query(
+          'SELECT "accountId" AS discord_user_id FROM neon_auth.account WHERE "userId"=$1 AND "providerId"=\'discord\' LIMIT 1',
+          [authUserId]
+        );
+        const discordUserId = String(account.rows[0]?.discord_user_id || "");
+        if (!/^\\d{17,20}$/.test(discordUserId)) {
+          await client.query("ROLLBACK");
+          return json({ error:"No linked Discord identity was found on this B-Home session" },409,origin);
+        }
+        const player = await loadOrCreatePlayer(client,authUserId);
+        if (player.discord_user_id && player.discord_user_id !== discordUserId) {
+          await client.query("ROLLBACK");
+          return json({ error:"This B-Home account is already linked to a different Discord account" },409,origin);
+        }
+        const conflict = await client.query("SELECT id FROM players WHERE discord_user_id=$1 AND auth_user_id<>$2 LIMIT 1",[discordUserId,authUserId]);
+        if (conflict.rows.length) {
+          await client.query("ROLLBACK");
+          return json({ error:"This Discord account is already linked to another B-Home account" },409,origin);
+        }
+        await client.query("UPDATE players SET discord_user_id=$2,updated_at=now() WHERE id=$1",[player.id,discordUserId]);
+        await client.query("COMMIT");
+        let wallet = null;
+        let walletMessage = null;
+        try { wallet = await getBarracksWallet(discordUserId); }
+        catch (error) { walletMessage = error?.message || "Barracks wallet is unavailable"; }
+        return json({ ok:true,discordUserId,wallet,walletMessage },200,origin);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        console.error("discord_session_link_failed",error?.message);
+        return json({ error:"Unable to link your Discord identity" },500,origin);
+      } finally { client.release(); }
+    }
+
     if (url.pathname === "/api/account/discord-config" && request.method === "GET") {
       try {
         const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\/$/, "");
