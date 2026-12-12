@@ -170,7 +170,7 @@ export default {
           [authUserId]
         );
         const discordUserId = String(account.rows[0]?.discord_user_id || "");
-        if (!/^\\d{17,20}$/.test(discordUserId)) {
+        if (!/^\d{17,20}$/.test(discordUserId)) {
           await client.query("ROLLBACK");
           return json({ error:"No linked Discord identity was found on this B-Home session" },409,origin);
         }
