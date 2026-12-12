@@ -210,6 +210,179 @@ export default {
       }
     }
 
+
+    if (url.pathname === "/api/wallet/action" && request.method === "POST") {
+      if (!process.env.MARKETPLACE_API_SECRET) return json({ error:"Barracks wallet bridge is not configured yet" },503,origin);
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 2000) return json({ error:"Request is too large" },413,origin);
+        body = JSON.parse(raw);
+      } catch { return json({ error:"Invalid JSON body" },400,origin); }
+      const action = body?.action;
+      const itemKey = body?.itemKey;
+      const clientRequestId = body?.requestId;
+      const actions = new Set(["buy_seed","sell_crop","sell_product","buy_furniture","buy_look"]);
+      if (!actions.has(action) || typeof itemKey !== "string" || itemKey.length < 1 || itemKey.length > 80 ||
+          typeof clientRequestId !== "string" || !/^[A-Za-z0-9_-]{8,80}$/.test(clientRequestId)) {
+        return json({ error:"Invalid wallet action" },400,origin);
+      }
+      const client = await pool.connect();
+      let transaction;
+      let discordUserId;
+      try {
+        await client.query("BEGIN");
+        const playerResult = await client.query("SELECT id,discord_user_id FROM players WHERE auth_user_id=$1 FOR UPDATE",[authUserId]);
+        const player = playerResult.rows[0];
+        if (!player?.discord_user_id) {
+          await client.query("ROLLBACK");
+          return json({ error:"Connect your Barracks Discord account before using bCash" },409,origin);
+        }
+        discordUserId = player.discord_user_id;
+        const requestId = "bhome:"+player.id+":"+clientRequestId;
+        const prior = await client.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[requestId]);
+        if (prior.rows.length) {
+          transaction = prior.rows[0];
+          if (Number(transaction.player_id)!==Number(player.id) || transaction.action!==action || transaction.item_key!==itemKey) {
+            await client.query("ROLLBACK");
+            return json({ error:"Transaction ID already used for a different action" },409,origin);
+          }
+          if (transaction.status === "completed") {
+            const state = await readState(client,{id:player.id,display_name:"Homeowner",discord_user_id:discordUserId});
+            state.wallet = { bcash_balance:Number(transaction.wallet_after),source:"barracks_bot",last_synced_at:new Date().toISOString() };
+            await client.query("COMMIT");
+            return json({ ok:true,duplicate:true,wallet:Number(transaction.wallet_after),state },200,origin);
+          }
+          if (transaction.status === "rejected") {
+            await client.query("ROLLBACK");
+            return json({ error:"This transaction was rejected. Start a new action." },409,origin);
+          }
+        } else {
+          let delta=0,reason="",catalogItem;
+          if (action === "buy_seed") {
+            const result=await client.query("SELECT seed_price_bcash AS price,active FROM crop_catalog WHERE crop_key=$1",[itemKey]);
+            catalogItem=result.rows[0];
+            reason="seed_purchase";
+            delta=-Number(catalogItem?.price);
+          } else if (action === "sell_crop") {
+            const result=await client.query("SELECT raw_sell_price_bcash AS price,active FROM crop_catalog WHERE crop_key=$1",[itemKey]);
+            catalogItem=result.rows[0];
+            reason="crop_sale";
+            delta=Number(catalogItem?.price);
+            const reserved=await client.query("UPDATE player_crops SET quantity=quantity-1 WHERE player_id=$1 AND crop_key=$2 AND quantity>0 RETURNING quantity",[player.id,itemKey]);
+            if (!reserved.rows.length) {
+              await client.query("ROLLBACK");
+              return json({ error:"You do not have this harvested crop" },409,origin);
+            }
+          } else if (action === "sell_product") {
+            const result=await client.query("SELECT output_sell_price_bcash AS price,active FROM processing_recipes WHERE output_key=$1",[itemKey]);
+            catalogItem=result.rows[0];
+            reason="product_sale";
+            delta=Number(catalogItem?.price);
+            const reserved=await client.query("UPDATE player_products SET quantity=quantity-1 WHERE player_id=$1 AND product_key=$2 AND quantity>0 RETURNING quantity",[player.id,itemKey]);
+            if (!reserved.rows.length) {
+              await client.query("ROLLBACK");
+              return json({ error:"You do not have this finished product" },409,origin);
+            }
+          } else if (action === "buy_furniture") {
+            const result=await client.query("SELECT price_bcash AS price,active FROM furniture_catalog WHERE item_key=$1",[itemKey]);
+            catalogItem=result.rows[0];
+            reason="furniture_purchase";
+            delta=-Number(catalogItem?.price);
+            const existing=await client.query("SELECT quantity FROM player_furniture WHERE player_id=$1 AND item_key=$2",[player.id,itemKey]);
+            if (Number(existing.rows[0]?.quantity)>0) {
+              await client.query("ROLLBACK");
+              return json({ error:"You already own this furniture" },409,origin);
+            }
+          } else {
+            const result=await client.query("SELECT price_bcash AS price,active,item_type FROM character_catalog WHERE item_key=$1",[itemKey]);
+            catalogItem=result.rows[0];
+            reason=catalogItem?.item_type==="hair"||catalogItem?.item_type==="outfit"?"outfit_purchase":"accessory_purchase";
+            delta=-Number(catalogItem?.price);
+            const existing=await client.query("SELECT 1 FROM player_wardrobe WHERE player_id=$1 AND item_key=$2",[player.id,itemKey]);
+            if (existing.rows.length) {
+              await client.query("ROLLBACK");
+              return json({ error:"You already own this character item" },409,origin);
+            }
+          }
+          if (!catalogItem?.active || !Number.isSafeInteger(delta) || delta===0 || Math.abs(delta)>100000000) {
+            await client.query("ROLLBACK");
+            return json({ error:"This item is unavailable for purchase or sale" },404,origin);
+          }
+          const inserted=await client.query(
+            "INSERT INTO bhome_wallet_action_ledger (request_id,player_id,discord_user_id,action,item_key,quantity,delta,reason,status) VALUES ($1,$2,$3,$4,$5,1,$6,$7,'pending') RETURNING *",
+            [requestId,player.id,discordUserId,action,itemKey,delta,reason]
+          );
+          transaction=inserted.rows[0];
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        console.error("wallet_action_prepare_failed",error?.message);
+        return json({ error:"Unable to prepare wallet transaction" },500,origin);
+      } finally { client.release(); }
+
+      const botBase=String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/,"");
+      let botResponse,botData;
+      try {
+        botResponse=await fetch(botBase+"/internal/bhome/wallet/transaction",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+process.env.MARKETPLACE_API_SECRET,"Content-Type":"application/json",Accept:"application/json"},
+          body:JSON.stringify({discordId:discordUserId,requestId:"bhome:"+transaction.request_id,delta:Number(transaction.delta),reason:transaction.reason}),
+          signal:AbortSignal.timeout(10000),
+          cache:"no-store"
+        });
+        botData=await botResponse.json().catch(()=>({}));
+      } catch (error) {
+        console.error("wallet_bridge_unreachable",error?.message);
+        return json({ error:"Barracks wallet service is temporarily unreachable. Retry this same action shortly." },503,origin);
+      }
+      if (!botResponse.ok || botData.success!==true || !Number.isSafeInteger(Number(botData.wallet))) {
+        if (botResponse.status>=400 && botResponse.status<500 && botResponse.status!==429) {
+          const client=await pool.connect();
+          try {
+            await client.query("BEGIN");
+            const locked=await client.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[transaction.request_id]);
+            if (locked.rows[0]?.status==="pending") {
+              if (transaction.action==="sell_crop") await client.query("UPDATE player_crops SET quantity=quantity+1 WHERE player_id=$1 AND crop_key=$2",[transaction.player_id,transaction.item_key]);
+              if (transaction.action==="sell_product") await client.query("UPDATE player_products SET quantity=quantity+1 WHERE player_id=$1 AND product_key=$2",[transaction.player_id,transaction.item_key]);
+              await client.query("UPDATE bhome_wallet_action_ledger SET status='rejected',updated_at=now() WHERE request_id=$1",[transaction.request_id]);
+            }
+            await client.query("COMMIT");
+          } catch (error) { await client.query("ROLLBACK"); console.error("wallet_action_reject_recovery_failed",error?.message); }
+          finally { client.release(); }
+        }
+        return json({ error:botData.error||"Barracks wallet transaction was not completed" },botResponse.status>=400?botResponse.status:502,origin);
+      }
+
+      const client=await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const locked=await client.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[transaction.request_id]);
+        const saved=locked.rows[0];
+        if (!saved) throw new Error("Wallet transaction ledger entry disappeared");
+        if (saved.status==="pending") {
+          if (saved.action==="buy_seed") {
+            await client.query("INSERT INTO player_seeds (player_id,crop_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,crop_key) DO UPDATE SET quantity=player_seeds.quantity+1",[saved.player_id,saved.item_key]);
+          } else if (saved.action==="buy_furniture") {
+            await client.query("INSERT INTO player_furniture (player_id,item_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,item_key) DO UPDATE SET quantity=player_furniture.quantity+1",[saved.player_id,saved.item_key]);
+          } else if (saved.action==="buy_look") {
+            await client.query("INSERT INTO player_wardrobe (player_id,item_key) VALUES ($1,$2) ON CONFLICT (player_id,item_key) DO NOTHING",[saved.player_id,saved.item_key]);
+          }
+          await client.query("UPDATE bhome_wallet_action_ledger SET status='completed',wallet_after=$2,updated_at=now() WHERE request_id=$1",[saved.request_id,Number(botData.wallet)]);
+        }
+        const playerResult=await client.query("SELECT id,display_name,discord_user_id FROM players WHERE id=$1",[saved.player_id]);
+        const state=await readState(client,playerResult.rows[0]);
+        state.wallet={bcash_balance:Number(botData.wallet),source:"barracks_bot",last_synced_at:new Date().toISOString()};
+        await client.query("COMMIT");
+        return json({ ok:true,duplicate:saved.status==="completed",wallet:Number(botData.wallet),state },200,origin);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        console.error("wallet_action_finalize_failed",error?.message);
+        return json({ error:"Wallet transaction succeeded but B-Home inventory sync is pending. Retry the same action." },503,origin);
+      } finally { client.release(); }
+    }
+
     if (url.pathname === "/api/wallet" && request.method === "GET") {
       const client = await pool.connect();
       try {
