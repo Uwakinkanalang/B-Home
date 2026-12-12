@@ -60,3 +60,10 @@ npm run build:api
 - The repository Pages source must be set to GitHub Actions in repository settings.
 - Neon Function deployments are independent of GitHub Pages deployments.
 - The Barracks Bot integration remains a separate service; B-Home does not replace or host the bot.
+
+
+## Farming content
+
+- Six crops: carrot, tomato, strawberry, corn, blueberry, and pumpkin.
+- Six matching kitchen recipes with server-timed processing and server-priced sales.
+- Live countdown timers on growing garden plots.
