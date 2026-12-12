@@ -500,15 +500,14 @@ export default {
           );
         }
         const placedCounts = await client.query(
-          "SELECT item_key,count(*)::int AS quantity FROM furniture_placements WHERE player_id=$1 GROUP BY item_key",
+          `SELECT fp.item_key,count(*)::int AS placed_quantity,COALESCE(pf.quantity,0)::int AS owned_quantity
+           FROM furniture_placements fp
+           LEFT JOIN player_furniture pf ON pf.player_id=fp.player_id AND pf.item_key=fp.item_key
+           WHERE fp.player_id=$1 GROUP BY fp.item_key,pf.quantity`,
           [player.id]
         );
         for (const placed of placedCounts.rows) {
-          const inventory = await client.query(
-            "SELECT quantity FROM player_furniture WHERE player_id=$1 AND item_key=$2",
-            [player.id,placed.item_key]
-          );
-          if (Number(placed.quantity) > Number(inventory.rows[0]?.quantity || 0)) {
+          if (Number(placed.placed_quantity) > Number(placed.owned_quantity)) {
             await client.query("ROLLBACK");
             return json({ error:"You do not own enough copies of "+placed.item_key+" to place it in multiple rooms" },409,origin);
           }
