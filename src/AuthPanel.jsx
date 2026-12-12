@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {authClient} from './auth-client';
-import {LogIn,LogOut,UserRound,X,Cloud,Link2,MessageCircle} from 'lucide-react';
+import {LogIn,LogOut,UserRound,X,Cloud,MessageCircle} from 'lucide-react';
 
 const API_URL=import.meta.env.VITE_BHOME_API_URL||'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 const APP_RETURN=()=>window.location.origin+'/B-Home/';
@@ -8,11 +8,6 @@ const APP_RETURN=()=>window.location.origin+'/B-Home/';
 export default function AuthPanel({onCloudState}){
  const [session,setSession]=useState(null);
  const [open,setOpen]=useState(false);
- const [mode,setMode]=useState('signin');
- const [email,setEmail]=useState('');
- const [password,setPassword]=useState('');
- const [displayName,setDisplayName]=useState('');
- const [busy,setBusy]=useState(false);
  const [discordBusy,setDiscordBusy]=useState(false);
  const [message,setMessage]=useState('');
  const [cloudStatus,setCloudStatus]=useState('Checking cloud profile…');
@@ -27,7 +22,7 @@ export default function AuthPanel({onCloudState}){
    onCloudState?.(state);
    if(state.player?.discord_user_id&&state.wallet?.bcash_balance!=null)setCloudStatus('Barracks linked · ₱'+Number(state.wallet.bcash_balance).toLocaleString()+' bCash · cloud save active');
    else if(state.player?.discord_user_id)setCloudStatus('Discord connected · join Barracks to access bCash');
-   else setCloudStatus('Cloud save active · connect Discord for Barracks bCash');
+   else setCloudStatus('Cloud save active · Discord connection pending');
    return state;
   }catch{
    onCloudState?.(null);
@@ -56,35 +51,18 @@ export default function AuthPanel({onCloudState}){
   const {data}=await authClient.getSession();
   const current=data?.user?data:null;
   setSession(current);
-  if(!current){onCloudState?.(null);setCloudStatus('Cloud save pending');return;}
+  if(!current){onCloudState?.(null);setCloudStatus('Sign in with Discord to save your home');return;}
   const state=await syncCloud();
   if(state?.player?.discord_user_id)return;
-  try{await attachDiscordIdentity();}catch{/* Email/password sessions simply have no Discord provider yet. */}
+  try{await attachDiscordIdentity();}catch(error){setCloudStatus(error.message||'Discord account link pending');}
  }
-
  useEffect(()=>{restoreSession().catch(()=>setCloudStatus('Cloud save setup in progress'));},[]);
-
- async function submit(e){
-  e.preventDefault();setBusy(true);setMessage('');
-  try{
-   const result=mode==='signup'
-    ?await authClient.signUp.email({email,password,name:displayName||email.split('@')[0]})
-    :await authClient.signIn.email({email,password});
-   if(result.error)throw new Error(result.error.message||'Unable to authenticate');
-   const current=await authClient.getSession();
-   const next=current.data?.user?current.data:null;
-   setSession(next);
-   if(next)await syncCloud();
-   setOpen(false);setPassword('');
-  }catch(error){setMessage(error.message||'Something went wrong.');}
-  finally{setBusy(false);}
- }
 
  async function discordLogin(){
   setDiscordBusy(true);setMessage('');
   try{
    const result=await authClient.signIn.social({provider:'discord',callbackURL:APP_RETURN()});
-   if(result?.error)throw new Error(result.error.message||'Discord sign-in is not configured yet.');
+   if(result?.error)throw new Error(result.error.message||'Discord sign-in could not start.');
   }catch(error){
    setMessage(error.message||'Discord sign-in could not start.');
    setDiscordBusy(false);
@@ -105,27 +83,19 @@ export default function AuthPanel({onCloudState}){
 
  async function logout(){
   await authClient.signOut();
-  setSession(null);onCloudState?.(null);setCloudStatus('Cloud save setup in progress');
+  setSession(null);onCloudState?.(null);setCloudStatus('Sign in with Discord to save your home');
  }
 
  return <div className="auth-area">
-  {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in</button>}
+  {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in with Discord</button>}
   {session?.user&&<div className="cloud-status" title="Your home and garden are saved to your B-Home account."><Cloud size={13}/> {cloudStatus}</div>}
   {session?.user&&<button className="auth-trigger" disabled={discordBusy} onClick={linkDiscord}><MessageCircle size={14}/>{discordBusy?'Connecting…':'Connect Discord'}</button>}
   {open&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-dialog" onClick={e=>e.stopPropagation()}>
    <button className="auth-close" onClick={()=>setOpen(false)}><X size={17}/></button>
-   <div className="auth-emoji">🏡</div><h2>{mode==='signup'?'Create your home account':'Welcome back!'}</h2><p>Save your home and garden across devices.</p>
+   <div className="auth-emoji">🏡</div><h2>Welcome to B-Home!</h2><p>Sign in with Discord to save your home, garden, and character across devices.</p>
    <button className="auth-submit discord-auth-button" type="button" disabled={discordBusy} onClick={discordLogin}><MessageCircle size={17}/>{discordBusy?'Connecting to Discord…':'Continue with Discord'}</button>
-   <div className="auth-divider"><span>OR USE EMAIL</span></div>
-   <form onSubmit={submit}>
-    {mode==='signup'&&<input value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your display name"/>}
-    <input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/>
-    <input type="password" minLength="8" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password (8+ characters)"/>
-    {message&&<div className="auth-error">{message}</div>}
-    <button className="auth-submit" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create account':'Sign in'}</button>
-   </form>
-   <div className="auth-switch">{mode==='signup'?'Already have an account?':'New to B-Home?'} <button onClick={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('');}}>{mode==='signup'?'Sign in':'Create account'}</button></div>
-   <div className="auth-note">Discord sign-in securely links your B-Home profile to your Discord identity. Join the Barracks server to use its bCash wallet.</div>
+   {message&&<div className="auth-error">{message}</div>}
+   <div className="auth-note">Use your Discord account to access B-Home. Join the Barracks server to connect your bCash wallet.</div>
   </div></div>}
  </div>;
 }
