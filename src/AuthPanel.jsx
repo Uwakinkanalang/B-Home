@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {authClient} from './auth-client';
-import {LogIn,LogOut,UserRound,X,Cloud,MessageCircle,RefreshCw} from 'lucide-react';
+import {LogIn,LogOut,UserRound,X,Cloud} from 'lucide-react';
 
 const API_URL=import.meta.env.VITE_BHOME_API_URL||'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 const APP_RETURN=()=>window.location.origin+'/B-Home/';
@@ -97,35 +97,12 @@ export default function AuthPanel({onCloudState}){
  async function discordLogin(){
   setDiscordBusy(true);setMessage('');
   try{
-   const result=await authClient.signIn.social({provider:'discord',callbackURL:APP_RETURN()});
+   const result=await authClient.signIn.social({provider:'discord',callbackURL:APP_RETURN(),errorCallbackURL:APP_RETURN()});
    if(result?.error)throw new Error(result.error.message||'Discord sign-in could not start.');
   }catch(error){
    setMessage(error.message||'Discord sign-in could not start.');
    setDiscordBusy(false);
   }
- }
-
- async function linkDiscord(){
-  setDiscordBusy(true);setMessage('');
-  try{
-   const token=await accessToken();
-   await attachDiscordIdentity(token);
-   await loadCloud(token);
-  }catch(error){
-   setCloudStatus(error.message||'Discord connection failed');
-   setMessage(error.message||'Discord connection failed');
-  }finally{setDiscordBusy(false);}
- }
-
- async function refreshWallet(){
-  setDiscordBusy(true);setMessage('');
-  try{
-   const token=await accessToken();
-   await loadCloud(token);
-  }catch(error){
-   setCloudStatus(error.message||'Could not refresh bCash');
-   setMessage(error.message||'Could not refresh bCash');
-  }finally{setDiscordBusy(false);}
  }
 
  async function logout(){
@@ -135,11 +112,8 @@ export default function AuthPanel({onCloudState}){
 
  return <div className="auth-area">
   {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in with Discord</button>}
-  {session?.user&&<div className="cloud-status" title="Your home and bCash balance are loaded from your Barracks account."><Cloud size={13}/> {cloudStatus}</div>}
-  {session?.user&&<div className="auth-wallet-actions">
-   <button className="auth-trigger" disabled={discordBusy} onClick={linkDiscord}><MessageCircle size={14}/>{discordBusy?'Connecting…':'Connect Discord'}</button>
-   <button className="auth-trigger" disabled={discordBusy} onClick={refreshWallet} title="Refresh your bCash balance"><RefreshCw size={14}/>Refresh bCash</button>
-  </div>}
+  {session?.user&&<div className="cloud-status" title="Your home and bCash balance are loaded automatically from your Barracks account."><Cloud size={13}/> {cloudStatus}</div>}
+
   {open&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-dialog" onClick={e=>e.stopPropagation()}>
    <button className="auth-close" onClick={()=>setOpen(false)}><X size={17}/></button>
    <div className="auth-emoji">🏡</div><h2>Welcome to B-Home!</h2><p>Sign in with Discord to save your home, garden, and character across devices.</p>
