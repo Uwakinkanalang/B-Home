@@ -67,8 +67,8 @@ const looks = [
 const initialItems = [
   { uid:1, item:'sofa', x:36, y:57, rotation:0 },
   { uid:2, item:'table', x:54, y:65, rotation:0 },
-  { uid:3, item:'plant', x:76, y:28, rotation:0 },
-  { uid:4, item:'rug', x:48, y:48, rotation:0 }
+  { uid:3, item:'plant', x:76, y:66, rotation:0 },
+  { uid:4, item:'rug', x:48, y:72, rotation:0 }
 ];
 const ROOM_OPTIONS = ['Living Room','Bedroom','Kitchen'];
 function readSaved(key,fallback,parse=true){
@@ -218,9 +218,9 @@ function App(){
   useEffect(()=>{localStorage.setItem('bhome.characterPosition',JSON.stringify(characterPosition));},[characterPosition]);
 
   const notify = (s)=>{setToast(s);setTimeout(()=>setToast(''),2200)};
-  const moveCharacter=(dx,dy)=>{setCharacterPosition(p=>({x:Math.max(7,Math.min(93,p.x+dx)),y:Math.max(12,Math.min(94,p.y+dy))}));if(dx!==0)setCharacterFacing(dx>0?1:-1);};
+  const moveCharacter=(dx,dy)=>{setCharacterPosition(p=>({x:Math.max(7,Math.min(93,p.x+dx)),y:Math.max(54,Math.min(93,p.y+dy))}));if(dx!==0)setCharacterFacing(dx>0?1:-1);};
   useEffect(()=>{const onKeyDown=(event)=>{if(tab!=='home'||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(event.key))return;if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;event.preventDefault();const key=event.key.toLowerCase();if(key==='arrowup'||key==='w')moveCharacter(0,-3);if(key==='arrowdown'||key==='s')moveCharacter(0,3);if(key==='arrowleft'||key==='a')moveCharacter(-3,0);if(key==='arrowright'||key==='d')moveCharacter(3,0);};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown);},[tab]);
-  const moveCharacterTo=(event)=>{if(event.target.closest('.placed-item'))return;const rect=roomSceneRef.current?.getBoundingClientRect();if(!rect)return;setCharacterPosition({x:Math.max(7,Math.min(93,((event.clientX-rect.left)/rect.width)*100)),y:Math.max(12,Math.min(94,((event.clientY-rect.top)/rect.height)*100))});setCharacterFacing(event.clientX>=rect.left+rect.width/2?1:-1);};
+  const moveCharacterTo=(event)=>{if(event.target.closest('.placed-item'))return;const rect=roomSceneRef.current?.getBoundingClientRect();if(!rect)return;setCharacterPosition({x:Math.max(7,Math.min(93,((event.clientX-rect.left)/rect.width)*100)),y:Math.max(54,Math.min(93,((event.clientY-rect.top)/rect.height)*100))});setCharacterFacing(event.clientX>=rect.left+rect.width/2?1:-1);};
   const selectedItem = items.find(i=>i.uid===selected);
   const itemInfo = (id)=>catalog.find(c=>c.id===id);
   const buy = (item)=>{
@@ -375,8 +375,8 @@ function App(){
         <div className="home-layout">
           <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
             <div ref={roomSceneRef} className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')} onClick={moveCharacterTo} role="application" aria-label="Click the floor to walk. Use WASD or arrow keys."><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
-              {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',zIndex:Math.round(i.y*10)+3,transform:'translate(-50%,-70%) rotate('+i.rotation+'deg)'}} onPointerDown={event=>startFurnitureDrag(event,i.uid)} onPointerMove={moveFurnitureDrag} onPointerUp={stopFurnitureDrag} onPointerCancel={stopFurnitureDrag} onClick={()=>setSelected(i.uid)} title={c.name}><FurnitureModel item={i.item}/></button>})}
-              <div className="room-character" style={{left:characterPosition.x+"%",top:characterPosition.y+"%",transform:"translate(-50%,-78%) scaleX("+characterFacing+")"}} aria-label="Your character"><span className="room-character-shadow"/><span className="room-character-hair">{lookEmoji(character.hair)}</span><span className="room-character-face">🐣</span><span className="room-character-outfit">{lookEmoji(character.outfit)}</span>{character.accessory&&<span className="room-character-accessory">{lookEmoji(character.accessory)}</span>}{character.companion&&<span className="room-character-pet">{lookEmoji(character.companion)}</span>}</div>
+              {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:Math.max(54,i.y)+'%',zIndex:Math.round(Math.max(54,i.y)*10)+3,transform:'translate(-50%,-70%) rotate('+i.rotation+'deg)'}} onPointerDown={event=>startFurnitureDrag(event,i.uid)} onPointerMove={moveFurnitureDrag} onPointerUp={stopFurnitureDrag} onPointerCancel={stopFurnitureDrag} onClick={()=>setSelected(i.uid)} title={c.name}><FurnitureModel item={i.item}/></button>})}
+              <div className="room-character" style={{left:characterPosition.x+"%",top:characterPosition.y+"%",transform:"translate(-50%,-78%) scaleX("+characterFacing+")",zIndex:Math.round(characterPosition.y*10)+3}} aria-label="Your character"><span className="room-character-shadow"/><span className="room-character-hair">{lookEmoji(character.hair)}</span><span className="room-character-face">🐣</span><span className="room-character-outfit">{lookEmoji(character.outfit)}</span>{character.accessory&&<span className="room-character-accessory">{lookEmoji(character.accessory)}</span>}{character.companion&&<span className="room-character-pet">{lookEmoji(character.companion)}</span>}</div>
               <div className="room-plaque">HOME SWEET HOME</div>
             </div>
             <div className="room-footer"><div><b>{room}</b><small>{items.length} furniture · tap floor to walk</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
