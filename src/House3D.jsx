@@ -77,6 +77,16 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   // Room partitions with generous door openings.
   box(.14,2.4,3.0,0xe7d7c1,0,1.2,-3.5,house);box(.14,2.4,3.0,0xe7d7c1,0,1.2,3.5,house);
   box(1.7,2.4,.14,0xe7d7c1,1.35,1.2,0,house);box(2.0,2.4,.14,0xe7d7c1,5.0,1.2,0,house);
+  // Hinged interior doors at the two connected-room openings.
+  const doors=[];
+  const doorA=new THREE.Group();doorA.position.set(.08,0,-.88);house.add(doorA);
+  box(.09,2.05,1.72,0x9a6845,0,1.03,.86,doorA);
+  box(.12,.12,.12,0xd7b56e,.08,1.02,1.48,doorA);
+  doors.push({pivot:doorA,open:false});
+  const doorB=new THREE.Group();doorB.position.set(2.12,0,.08);house.add(doorB);
+  box(1.72,2.05,.09,0x9a6845,.86,1.03,0,doorB);
+  box(.12,.12,.12,0xd7b56e,1.48,1.02,.08,doorB);
+  doors.push({pivot:doorB,open:false});
   // Decorative wall trim and windows.
   for(const z of [-4.95,4.95])box(11.7,.12,.08,0xc59c72,0,2.55,z,house);
   box(1.8,1.25,.08,0x9ac4cf,-3.2,1.85,-4.88,house);box(1.65,1.12,.1,0xf4f0e7,-3.2,1.85,-4.78,house);box(.07,1.2,.12,0xfaf5e9,-3.2,1.85,-4.7,house);box(1.7,.07,.12,0xfaf5e9,-3.2,1.85,-4.7,house);
@@ -116,7 +126,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const pet=new THREE.Group();scene.add(pet);const petBody=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),material(0xf0e3ce));petBody.scale.set(1.2,.82,.9);petBody.position.y=.35;pet.add(petBody);const petHead=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),material(0xf5eadb));petHead.position.set(0,.55,.12);pet.add(petHead);
   for(const x of [-.1,.1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,10),material(0xb78c78));ear.position.set(x,.76,.12);pet.add(ear);}
   const accessoryGroup=new THREE.Group();accessoryGroup.userData.accessoryGroup=true;avatar.add(accessoryGroup);avatar.position.set(-3,0,3.5);
-  const keys={};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){const avatar=api.current?.avatar;let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)onSelect?.(nearest.uid);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
+  const keys={};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){const avatar=api.current?.avatar;let door=null,doorDistance=2.05;for(const candidate of doors){const d=Math.hypot(avatar.position.x-candidate.pivot.position.x,avatar.position.z-(candidate.pivot.position.z+.85));if(d<doorDistance){door=candidate;doorDistance=d;}}if(door){door.open=!door.open;return;}let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)onSelect?.(nearest.uid);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
   window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
   let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0,dragFurniture=null;
   const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),floorPoint=new THREE.Vector3();
@@ -146,7 +156,6 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const pointerUp=()=>{dragging=false;dragFurniture=null;};
   renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
   const wheel=e=>{zoom=Math.max(7,Math.min(17,zoom+e.deltaY*.008));};renderer.domElement.addEventListener('wheel',wheel,{passive:true});
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
   const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture);if(hit&&hit.object.userData.uid!=null)onSelect?.(hit.object.userData.uid);};
   renderer.domElement.addEventListener('click',click);
   let active=true;const clock=new THREE.Clock();
@@ -157,6 +166,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    const moving=len>.08;if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);if(!crossX||Math.abs(nz)<=2.0)avatar.position.x=nx;if(!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95)avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);arms.forEach((arm,i)=>arm.rotation.x=Math.sin(frame*11+i*Math.PI)*.42);torso.position.y=1+Math.abs(Math.sin(frame*11))*.035;}
    else{legs.forEach(leg=>leg.rotation.x=0);arms.forEach(arm=>arm.rotation.x=0);torso.position.y=1;}
    if(pet.visible){pet.position.lerp(new THREE.Vector3(avatar.position.x-.75,0,avatar.position.z+.5),.06);pet.position.y=Math.abs(Math.sin(frame*4))*.04;pet.rotation.y=avatar.rotation.y;}
+   for(const door of doors){const target=door.open?Math.PI*.48:0;door.pivot.rotation.y=THREE.MathUtils.damp(door.pivot.rotation.y,target,5,dt);}
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
    const camX=target.x+Math.sin(yaw)*zoom*.55,camZ=target.z+Math.cos(yaw)*zoom*.75;
    camera.position.lerp(new THREE.Vector3(camX,zoom*.72,camZ),.08);camera.lookAt(target.x,0.4,target.z);
@@ -201,8 +211,8 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
  const stopJoy=()=>{joy.current={x:0,z:0};};
  return <div className="house3d-wrap">
   <div className="house3d-stage" ref={mount}/>
-  <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · E near furniture · drag to look</small></div>
+  <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · E to open doors or select furniture · drag to look</small></div>
   <div className="house-hud house3d-controls"><div className="house3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setJoy(e);}} onPointerMove={e=>{if(e.buttons)setJoy(e);}} onPointerUp={stopJoy} onPointerCancel={stopJoy}><span>✥</span></div><div className="house3d-hint">MOVE</div></div>
-  <div className="house-hud house3d-help">Walk up to furniture and press E, or tap it to select</div>
+  <div className="house-hud house3d-help">Press E near a door to open or close it. Walk near furniture and press E to select.</div>
  </div>;
 }
