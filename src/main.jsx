@@ -72,7 +72,7 @@ function App(){
   const [cloudReady,setCloudReady] = useState(false);
   const [cloudSaveStatus,setCloudSaveStatus] = useState('');
   const acceptCloudState = (state)=>{
-    if(!state){setCloudReady(false);setCloudSaveStatus('');return;}
+    if(!state){setCloudReady(false);setCloudSaveStatus('');setCash(null);return;}
     setItems((state.placements||[]).map((p,index)=>({uid:index+1,item:p.item_key,x:Number(p.x),y:Number(p.y),rotation:Number(p.rotation)})));
     setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
     setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
