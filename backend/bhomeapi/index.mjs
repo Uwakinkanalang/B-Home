@@ -488,7 +488,7 @@ export default {
             return json({ error: "You can only place furniture in your owned collection" }, 403, origin);
           }
         }
-        await client.query("DELETE FROM furniture_placements WHERE player_id=$1", [player.id]);
+        await client.query("DELETE FROM furniture_placements WHERE player_id=$1 AND room_key=$2", [player.id,room]);
         for (let index=0; index<clean.length; index++) {
           const item = clean[index];
           await client.query(
@@ -496,6 +496,20 @@ export default {
              VALUES ($1,$2,$3,$4,$5,$6,$7)`,
             [player.id,item.item,room,item.x,item.y,item.rotation,index]
           );
+        }
+        const placedCounts = await client.query(
+          "SELECT item_key,count(*)::int AS quantity FROM furniture_placements WHERE player_id=$1 GROUP BY item_key",
+          [player.id]
+        );
+        for (const placed of placedCounts.rows) {
+          const inventory = await client.query(
+            "SELECT quantity FROM player_furniture WHERE player_id=$1 AND item_key=$2",
+            [player.id,placed.item_key]
+          );
+          if (Number(placed.quantity) > Number(inventory.rows[0]?.quantity || 0)) {
+            await client.query("ROLLBACK");
+            return json({ error:"You do not own enough copies of "+placed.item_key+" to place it in multiple rooms" },409,origin);
+          }
         }
         const selectedLooks = Object.values(appearanceKeys).filter(Boolean);
         if (selectedLooks.length) {
