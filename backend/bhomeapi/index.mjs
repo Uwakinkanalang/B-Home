@@ -94,7 +94,7 @@ async function loadOrCreatePlayer(client, authUserId) {
 }
 
 async function getBarracksWallet(discordUserId) {
-  const base = String(process.env.BARRACKS_BOT_API_URL || "").replace(/\\/$/, "");
+  const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/, "");
   const secret = process.env.MARKETPLACE_API_SECRET || "";
   if (!base || !secret) throw new Error("Barracks wallet bridge is not configured");
   const response = await fetch(base + "/internal/marketplace/balance/" + encodeURIComponent(discordUserId), {
@@ -147,6 +147,24 @@ export default {
     const authUserId = await identify(request);
     if (!authUserId) return json({ error: "Unauthorized" }, 401, origin);
 
+
+
+    if (url.pathname === "/api/account/discord-config" && request.method === "GET") {
+      try {
+        const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/, "");
+        const response = await fetch(base + "/api/status", { signal:AbortSignal.timeout(8000), cache:"no-store" });
+        if (!response.ok) throw new Error("Barracks status unavailable");
+        const status = await response.json();
+        if (!/^\\d{17,20}$/.test(String(status.discordClientId || ""))) throw new Error("Discord OAuth client unavailable");
+        return json({
+          clientId:String(status.discordClientId),
+          redirectUri:process.env.BHOME_DISCORD_REDIRECT_URI || "https://uwakinkanalang.github.io/B-Home/"
+        },200,origin);
+      } catch (error) {
+        console.error("discord_config_failed",error?.message);
+        return json({ error:"Barracks Discord sign-in is not available yet" },503,origin);
+      }
+    }
 
     if (url.pathname === "/api/account/link-discord" && request.method === "POST") {
       let body;
