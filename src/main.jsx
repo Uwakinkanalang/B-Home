@@ -1,0 +1,111 @@
+import React, { useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2 } from 'lucide-react';
+import './style.css';
+
+const catalog = [
+  { id:'sofa', name:'Cozy Sofa', price:1800, icon:'🛋️', category:'Living' },
+  { id:'table', name:'Oak Coffee Table', price:900, icon:'🪵', category:'Living' },
+  { id:'plant', name:'Potted Plant', price:450, icon:'🪴', category:'Decor' },
+  { id:'lamp', name:'Warm Floor Lamp', price:700, icon:'💡', category:'Decor' },
+  { id:'bed', name:'Cloud Bed', price:2400, icon:'🛏️', category:'Bedroom' },
+  { id:'rug', name:'Soft Round Rug', price:600, icon:'🟤', category:'Decor' },
+  { id:'bookshelf', name:'Little Bookshelf', price:1200, icon:'📚', category:'Bedroom' },
+  { id:'flower', name:'Flower Vase', price:350, icon:'💐', category:'Decor' }
+];
+const crops = [
+  { id:'carrot', name:'Carrot', seed:40, sell:110, time:'Ready in 20 sec', icon:'🥕' },
+  { id:'tomato', name:'Tomato', seed:65, sell:175, time:'Ready in 35 sec', icon:'🍅' },
+  { id:'strawberry', name:'Strawberry', seed:100, sell:280, time:'Ready in 50 sec', icon:'🍓' }
+];
+const initialItems = [
+  { uid:1, item:'sofa', x:36, y:57, rotation:0 },
+  { uid:2, item:'table', x:54, y:65, rotation:0 },
+  { uid:3, item:'plant', x:76, y:28, rotation:0 },
+  { uid:4, item:'rug', x:48, y:48, rotation:0 }
+];
+function App(){
+  const [tab,setTab] = useState('home');
+  const [cash,setCash] = useState(12000);
+  const [items,setItems] = useState(initialItems);
+  const [selected,setSelected] = useState(1);
+  const [owned,setOwned] = useState(['sofa','table','plant','rug']);
+  const [seeds,setSeeds] = useState({carrot:3,tomato:1,strawberry:0});
+  const [harvest,setHarvest] = useState({});
+  const [plots,setPlots] = useState([{id:1,crop:'carrot',readyAt:Date.now()+20000},{id:2,crop:null},{id:3,crop:null},{id:4,crop:null}]);
+  const [toast,setToast] = useState('');
+  const [category,setCategory] = useState('All');
+  const [room,setRoom] = useState('Living Room');
+  const notify = (s)=>{setToast(s);setTimeout(()=>setToast(''),2200)};
+  const selectedItem = items.find(i=>i.uid===selected);
+  const itemInfo = (id)=>catalog.find(c=>c.id===id);
+  const buy = (item)=>{
+    if(owned.includes(item.id)){notify('Already in your furniture collection');return;}
+    if(cash<item.price){notify('Not enough bCash');return;}
+    setCash(v=>v-item.price);setOwned(v=>[...v,item.id]);notify(item.name+' added to your collection!');
+  };
+  const place = (id)=>{
+    const free = items.length===0 ? {x:50,y:50} : {x:25+(items.length*13)%55,y:30+(items.length*17)%45};
+    setItems(v=>[...v,{uid:Date.now(),item:id,...free,rotation:0}]);setSelected(Date.now());notify('Furniture placed!');
+  };
+  const moveSelected=(axis,delta)=>setItems(v=>v.map(i=>i.uid===selected?{...i,[axis]:Math.max(10,Math.min(90,i[axis]+delta))}:i));
+  const rotate=()=>setItems(v=>v.map(i=>i.uid===selected?{...i,rotation:(i.rotation+45)%360}:i));
+  const remove=()=>{setItems(v=>v.filter(i=>i.uid!==selected));setSelected(null);notify('Moved back to your furniture collection');};
+  const plant=(plotId,crop)=>{
+    if((seeds[crop.id]||0)<1){notify('You need more seeds');return;}
+    if(cash<0)return;
+    setSeeds(v=>({...v,[crop.id]:v[crop.id]-1}));
+    setPlots(v=>v.map(p=>p.id===plotId?{...p,crop:crop.id,readyAt:Date.now()+20000}:p));
+    notify(crop.name+' planted!');
+  };
+  const harvestPlot=(plot)=>{
+    const crop=crops.find(c=>c.id===plot.crop);
+    setHarvest(v=>({...v,[crop.id]:(v[crop.id]||0)+1}));
+    setPlots(v=>v.map(p=>p.id===plot.id?{...p,crop:null,readyAt:null}:p));
+    notify(crop.name+' harvested! Process or sell it.');
+  };
+  const sell=(crop)=>{
+    if(!(harvest[crop.id]>0)){notify('No '+crop.name+' in your harvest bag');return;}
+    setHarvest(v=>({...v,[crop.id]:v[crop.id]-1}));
+    setCash(v=>v+crop.sell);notify('Sold '+crop.name+' for ₱'+crop.sell+' bCash');
+  };
+  const buySeed=(crop)=>{
+    if(cash<crop.seed){notify('Not enough bCash');return;}
+    setCash(v=>v-crop.seed);setSeeds(v=>({...v,[crop.id]:(v[crop.id]||0)+1}));notify(crop.name+' seed purchased');
+  };
+  const filtered = useMemo(()=>catalog.filter(c=>category==='All'||c.category===category),[category]);
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark">🏡</div><div><b>B-HOME</b><small>YOUR LITTLE WORLD</small></div></div>
+      <div className="profile"><div className="avatar">🐣</div><div><b>My Home</b><small>Homeowner · Level 1</small></div><span className="online-dot"/></div>
+      <div className="nav-label">YOUR SPACE</div>
+      {[['home',Home,'My Home'],['shop',Store,'Furniture Shop'],['farm',Sprout,'Garden & Farm'],['inventory',Package,'My Collection']].map(([id,Icon,label])=><button key={id} className={'nav-button '+(tab===id?'active':'')} onClick={()=>setTab(id)}><Icon size={18}/>{label}<ChevronRight size={15} className="nav-arrow"/></button>)}
+      <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':'My Collection'}</h1></div><div className="wallet"><span>🪙</span><div><small>YOUR BALANCE</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="Wallet"><Plus size={17}/></button></div></header>
+      {tab==='home'&&<section className="content home-content">
+        <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
+        <div className="home-layout">
+          <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button onClick={()=>notify('Room expansion coming soon!')}><Maximize2 size={15}/> Expand</button></div>
+            <div className="room-scene"><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
+              {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>setSelected(i.uid)} title={c.name}><span>{c.icon}</span></button>})}
+              <div className="room-plaque">HOME SWEET HOME</div>
+            </div>
+            <div className="room-footer"><div><b>Living Room</b><small>{items.length} pieces of furniture</small></div><div className="room-dots"><span className="current"/><span/><span/></div></div>
+          </div>
+          <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
+            {selectedItem?<><div className="selected-preview"><span>{itemInfo(selectedItem.item).icon}</span><div><b>{itemInfo(selectedItem.item).name}</b><small>Selected furniture</small></div></div><div className="control-label">MOVE ITEM</div><div className="move-controls"><button onClick={()=>moveSelected('y',-4)}>↑</button><div><button onClick={()=>moveSelected('x',-4)}>←</button><button onClick={()=>moveSelected('y',4)}>↓</button><button onClick={()=>moveSelected('x',4)}>→</button></div></div><button className="wide-soft" onClick={rotate}><RotateCw size={16}/> Rotate furniture</button><button className="wide-danger" onClick={remove}><Trash2 size={16}/> Put back in collection</button></>:<div className="empty-selection">Tap a piece of furniture in your room to edit it.</div>}
+            <div className="editor-note">✨ Moving and rotating furniture is always free.</div>
+          </div>
+        </div>
+        <div className="bottom-cards"><button onClick={()=>setTab('farm')}><span className="mini-icon green">🌻</span><div><b>Your garden</b><small>Grow crops and earn bCash</small></div><ChevronRight/></button><button onClick={()=>setTab('shop')}><span className="mini-icon peach">🪑</span><div><b>Make it cozy</b><small>Find something lovely for your home</small></div><ChevronRight/></button></div>
+      </section>}
+      {tab==='shop'&&<section className="content"><div className="welcome-row"><div><h2>Find your next favorite piece <span>🪴</span></h2><p>Little details make a house feel like home.</p></div><div className="collection-count">🧺 {owned.length} owned</div></div><div className="category-tabs">{['All','Living','Bedroom','Decor'].map(c=><button className={category===c?'selected':''} onClick={()=>setCategory(c)}>{c}</button>)}</div><div className="shop-grid">{filtered.map(c=><div className="shop-card" key={c.id}><div className="shop-art">{c.icon}</div><div className="shop-info"><small>{c.category}</small><b>{c.name}</b><div className="shop-buy"><strong>🪙 ₱{c.price.toLocaleString()}</strong><button disabled={owned.includes(c.id)} onClick={()=>buy(c)}>{owned.includes(c.id)?'Owned':'Buy'}</button></div></div></div>)}</div></section>}
+      {tab==='farm'&&<section className="content"><div className="welcome-row"><div><h2>A garden full of possibilities <span>🌷</span></h2><p>Plant seeds, harvest crops, and sell them for bCash.</p></div><div className="collection-count">🌱 Your seed pouch</div></div><div className="farm-layout"><div className="garden-card"><div className="garden-heading"><div><span className="eyebrow">OUTDOORS</span><h3>My little garden</h3></div><span>☁️ &nbsp; Sunny day</span></div><div className="plots">{plots.map(p=>{const c=crops.find(x=>x.id===p.crop);const ready=p.readyAt&&Date.now()>=p.readyAt;return <div className="plot" key={p.id}>{c?<><span className="crop-art">{ready?c.icon:'🌱'}</span><b>{ready?'Ready!':c.name}</b>{ready?<button onClick={()=>harvestPlot(p)}>Harvest</button>:<small>Growing...</small>}</>:<><span className="empty-plot">＋</span><b>Empty plot</b><select defaultValue="" onChange={e=>{const crop=crops.find(x=>x.id===e.target.value);if(crop)plant(p.id,crop);e.target.value='';}}><option value="" disabled>Plant seed</option>{crops.map(c=><option value={c.id}>{c.name} · {seeds[c.id]||0} seeds</option>)}</select></>}</div>})}</div><p className="farm-hint">🌿 Crops take a little time to grow. Come back to harvest them!</p></div><div className="farm-side"><div className="seed-card"><h3><ShoppingBasket size={18}/> Seed shop</h3>{crops.map(c=><div className="seed-row"><span>{c.icon}</span><div><b>{c.name} seeds</b><small>₱{c.seed} each</small></div><button onClick={()=>buySeed(c)}>Buy</button></div>)}</div><div className="harvest-card"><h3>🧺 Harvest basket</h3>{crops.map(c=><div className="harvest-row"><span>{c.icon} {c.name}</span><b>×{harvest[c.id]||0}</b><button disabled={!harvest[c.id]} onClick={()=>sell(c)}>Sell ₱{c.sell}</button></div>)}</div></div></div></section>}
+      {tab==='inventory'&&<section className="content"><div className="welcome-row"><div><h2>All your lovely things <span>🧸</span></h2><p>Your furniture collection, ready whenever you want a little change.</p></div></div><div className="inventory-grid">{owned.map(id=>{const c=itemInfo(id);return <div className="inventory-item"><span>{c.icon}</span><div><b>{c.name}</b><small>{items.some(i=>i.item===id)?'Placed in your home':'In your collection'}</small></div><button onClick={()=>{place(id);setTab('home')}} disabled={items.some(i=>i.item===id)}>Place</button></div>})}</div></section>}
+    </main>
+    {toast&&<div className="toast">{toast}</div>}
+  </div>
+}
+createRoot(document.getElementById('root')).render(<App/>);
