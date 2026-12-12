@@ -153,9 +153,20 @@ export default {
       } catch { return json({ error: "Invalid JSON body" }, 400, origin); }
       const placements = body?.placements;
       const room = body?.activeRoom;
+      const appearance = body?.character;
       if (!Array.isArray(placements) || placements.length > 100 ||
-          typeof room !== "string" || room.length < 1 || room.length > 40) {
-        return json({ error: "Invalid home layout" }, 400, origin);
+          typeof room !== "string" || room.length < 1 || room.length > 40 ||
+          !appearance || typeof appearance !== "object" || Array.isArray(appearance)) {
+        return json({ error: "Invalid home layout or character" }, 400, origin);
+      }
+      const appearanceKeys = {
+        hair_key: appearance.hair_key ?? null,
+        outfit_key: appearance.outfit_key ?? null,
+        accessory_key: appearance.accessory_key ?? null,
+        companion_key: appearance.companion_key ?? null
+      };
+      if (Object.values(appearanceKeys).some(value => value !== null && (typeof value !== "string" || value.length > 80))) {
+        return json({ error: "Invalid character selection" }, 400, origin);
       }
       const clean = [];
       for (const item of placements) {
@@ -191,6 +202,25 @@ export default {
             [player.id,item.item,room,item.x,item.y,item.rotation,index]
           );
         }
+        const selectedLooks = Object.values(appearanceKeys).filter(Boolean);
+        if (selectedLooks.length) {
+          const wardrobe = await client.query(
+            "SELECT item_key FROM player_wardrobe WHERE player_id=$1 AND item_key=ANY($2::text[])",
+            [player.id, [...new Set(selectedLooks)]]
+          );
+          if (wardrobe.rows.length !== new Set(selectedLooks).size) {
+            await client.query("ROLLBACK");
+            return json({ error: "You can only equip items in your wardrobe" }, 403, origin);
+          }
+        }
+        await client.query(
+          `INSERT INTO player_character (player_id,hair_key,outfit_key,accessory_key,companion_key,updated_at)
+           VALUES ($1,$2,$3,$4,$5,now())
+           ON CONFLICT (player_id) DO UPDATE SET hair_key=EXCLUDED.hair_key,
+             outfit_key=EXCLUDED.outfit_key,accessory_key=EXCLUDED.accessory_key,
+             companion_key=EXCLUDED.companion_key,updated_at=now()`,
+          [player.id,appearanceKeys.hair_key,appearanceKeys.outfit_key,appearanceKeys.accessory_key,appearanceKeys.companion_key]
+        );
         await client.query("UPDATE homes SET active_room=$2,updated_at=now() WHERE player_id=$1", [player.id,room]);
         const state = await readState(client, player);
         await client.query("COMMIT");
