@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2 } from 'lucide-react';
 import './style.css';
+import AuthPanel from './AuthPanel';
 
 const catalog = [
   { id:'sofa', name:'Cozy Sofa', price:1800, icon:'🛋️', category:'Living' },
@@ -85,7 +86,7 @@ function App(){
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':'My Collection'}</h1></div><div className="wallet"><span>🪙</span><div><small>YOUR BALANCE</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="Wallet"><Plus size={17}/></button></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel/><div className="wallet"><span>🪙</span><div><small>YOUR BALANCE</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="Wallet"><Plus size={17}/></button></div></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
