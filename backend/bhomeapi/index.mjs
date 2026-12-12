@@ -93,7 +93,7 @@ async function loadOrCreatePlayer(client, authUserId) {
   return player;
 }
 async function readState(client, player) {
-  const [wallet, home, furniture, placements, plots, seeds, crops, products, wardrobe, character] = await Promise.all([
+  const [wallet, home, furniture, placements, plots, seeds, crops, products, processing, wardrobe, character] = await Promise.all([
     client.query("SELECT bcash_balance, source, last_synced_at FROM player_wallets WHERE player_id=$1", [player.id]),
     client.query("SELECT name, active_room, room_expansions, garden_expansions FROM homes WHERE player_id=$1", [player.id]),
     client.query("SELECT item_key, quantity FROM player_furniture WHERE player_id=$1 ORDER BY item_key", [player.id]),
@@ -102,13 +102,14 @@ async function readState(client, player) {
     client.query("SELECT crop_key, quantity FROM player_seeds WHERE player_id=$1 ORDER BY crop_key", [player.id]),
     client.query("SELECT crop_key, quantity FROM player_crops WHERE player_id=$1 ORDER BY crop_key", [player.id]),
     client.query("SELECT product_key, quantity FROM player_products WHERE player_id=$1 ORDER BY product_key", [player.id]),
+    client.query("SELECT recipe_key,quantity,started_at,ready_at FROM player_processing_jobs WHERE player_id=$1 ORDER BY recipe_key", [player.id]),
     client.query("SELECT item_key FROM player_wardrobe WHERE player_id=$1 ORDER BY item_key", [player.id]),
     client.query("SELECT hair_key, outfit_key, accessory_key, companion_key FROM player_character WHERE player_id=$1", [player.id])
   ]);
   return {
     player, wallet: wallet.rows[0], home: home.rows[0],
     furniture: furniture.rows, placements: placements.rows, plots: plots.rows,
-    seeds: seeds.rows, crops: crops.rows, products: products.rows,
+    seeds: seeds.rows, crops: crops.rows, products: products.rows, processing: processing.rows,
     wardrobe: wardrobe.rows, character: character.rows[0] || null
   };
 }
@@ -306,6 +307,81 @@ export default {
         await client.query("ROLLBACK");
         console.error("farm_action_failed",error?.message);
         return json({ error:"Unable to complete farm action" },500,origin);
+      } finally { client.release(); }
+    }
+
+    if (url.pathname === "/api/kitchen/action" && request.method === "POST") {
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 2000) return json({ error: "Request is too large" }, 413, origin);
+        body = JSON.parse(raw);
+      } catch { return json({ error: "Invalid JSON body" }, 400, origin); }
+      const action = body?.action;
+      const recipeKey = body?.recipeKey;
+      if (!["start","collect"].includes(action) || typeof recipeKey !== "string" || recipeKey.length > 80) {
+        return json({ error: "Invalid kitchen action" }, 400, origin);
+      }
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const player = await loadOrCreatePlayer(client, authUserId);
+        const recipeResult = await client.query(
+          "SELECT recipe_key,input_crop_key,input_quantity,output_key,output_quantity,processing_seconds,active FROM processing_recipes WHERE recipe_key=$1",
+          [recipeKey]
+        );
+        if (!recipeResult.rows.length || !recipeResult.rows[0].active) {
+          await client.query("ROLLBACK");
+          return json({ error: "Recipe unavailable" }, 404, origin);
+        }
+        const recipe = recipeResult.rows[0];
+        const jobResult = await client.query(
+          "SELECT ready_at FROM player_processing_jobs WHERE player_id=$1 AND recipe_key=$2 FOR UPDATE",
+          [player.id,recipeKey]
+        );
+        if (action === "start") {
+          if (jobResult.rows.length) {
+            await client.query("ROLLBACK");
+            return json({ error: "This recipe is already processing" }, 409, origin);
+          }
+          const input = await client.query(
+            "UPDATE player_crops SET quantity=quantity-$3 WHERE player_id=$1 AND crop_key=$2 AND quantity >= $3 RETURNING quantity",
+            [player.id,recipe.input_crop_key,recipe.input_quantity]
+          );
+          if (!input.rows.length) {
+            await client.query("ROLLBACK");
+            return json({ error: "Not enough harvested crops" }, 409, origin);
+          }
+          await client.query(
+            "INSERT INTO player_processing_jobs (player_id,recipe_key,quantity,started_at,ready_at) VALUES ($1,$2,1,now(),now()+($3::int * interval '1 second'))",
+            [player.id,recipeKey,recipe.processing_seconds]
+          );
+        } else {
+          if (!jobResult.rows.length) {
+            await client.query("ROLLBACK");
+            return json({ error: "No active job for this recipe" }, 404, origin);
+          }
+          if (new Date(jobResult.rows[0].ready_at).getTime() > Date.now()) {
+            await client.query("ROLLBACK");
+            return json({ error: "This product is still processing" }, 409, origin);
+          }
+          const job = await client.query(
+            "DELETE FROM player_processing_jobs WHERE player_id=$1 AND recipe_key=$2 RETURNING quantity",
+            [player.id,recipeKey]
+          );
+          await client.query(
+            `INSERT INTO player_products (player_id,product_key,quantity) VALUES ($1,$2,$3)
+             ON CONFLICT (player_id,product_key) DO UPDATE SET quantity=player_products.quantity+EXCLUDED.quantity`,
+            [player.id,recipe.output_key,recipe.output_quantity*job.rows[0].quantity]
+          );
+        }
+        const state = await readState(client,player);
+        await client.query("COMMIT");
+        return json({ ok:true,state },200,origin);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        console.error("kitchen_action_failed",error?.message);
+        return json({ error:"Unable to complete kitchen action" },500,origin);
       } finally { client.release(); }
     }
     return json({ error: "Not found" }, 404, origin);
