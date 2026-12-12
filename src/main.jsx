@@ -30,12 +30,18 @@ const catalog = [
 const crops = [
   { id:'carrot', name:'Carrot', seed:40, sell:110, time:'Ready in 20 sec', icon:'🥕' },
   { id:'tomato', name:'Tomato', seed:65, sell:175, time:'Ready in 35 sec', icon:'🍅' },
-  { id:'strawberry', name:'Strawberry', seed:100, sell:280, time:'Ready in 50 sec', icon:'🍓' }
+  { id:'strawberry', name:'Strawberry', seed:100, sell:280, time:'Ready in 50 sec', icon:'🍓' },
+  { id:'corn', name:'Sweet Corn', seed:130, sell:360, time:'Ready in 60 sec', icon:'🌽' },
+  { id:'blueberry', name:'Blueberry', seed:180, sell:500, time:'Ready in 85 sec', icon:'🫐' },
+  { id:'pumpkin', name:'Pumpkin', seed:250, sell:720, time:'Ready in 120 sec', icon:'🎃' }
 ];
 const recipes = [
   {id:'carrot-juice',name:'Carrot Juice',crop:'carrot',input:3,seconds:45,value:390,icon:'🧃'},
   {id:'tomato-sauce',name:'Tomato Sauce',crop:'tomato',input:3,seconds:60,value:650,icon:'🥫'},
-  {id:'strawberry-jam',name:'Strawberry Jam',crop:'strawberry',input:3,seconds:90,value:1050,icon:'🍯'}
+  {id:'strawberry-jam',name:'Strawberry Jam',crop:'strawberry',input:3,seconds:90,value:1050,icon:'🍯'},
+  {id:'corn-bread',name:'Corn Bread',crop:'corn',input:3,seconds:75,value:1250,icon:'🍞'},
+  {id:'blueberry-jam',name:'Blueberry Jam',crop:'blueberry',input:3,seconds:90,value:1800,icon:'🫐'},
+  {id:'pumpkin-pie',name:'Pumpkin Pie',crop:'pumpkin',input:3,seconds:120,value:2600,icon:'🥧'}
 ];
 const looks = [
   {id:'hair-brown',type:'Hair',name:'Chestnut Hair',price:0,emoji:'🟤'},
