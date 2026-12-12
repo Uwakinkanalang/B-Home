@@ -51,7 +51,7 @@ function App(){
   const [tab,setTab] = useState('home');
   const [clock,setClock] = useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),1000);return ()=>clearInterval(timer);},[]);
-  const [cash,setCash] = useState(()=>Number(readSaved('bhome.cash','12000',false))||12000);
+  const [cash,setCash] = useState(()=>Number(readSaved('bhome.cash','0',false))||0);
   const [items,setItems] = useState(()=>readSaved('bhome.items',initialItems));
   const [selected,setSelected] = useState(1);
   const [owned,setOwned] = useState(()=>readSaved('bhome.owned',['sofa','table','plant','rug']));
@@ -153,7 +153,7 @@ function App(){
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel/><div className="wallet"><span>🪙</span><div><small>YOUR BALANCE</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="Wallet"><Plus size={17}/></button></div></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel/><div className="wallet"><span>🪙</span><div><small>DEMO BALANCE · NOT SYNCED</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="bCash will connect to Barracks Bot after secure wallet integration" onClick={()=>notify('bCash top-ups are disabled until Barracks Bot integration is ready.')}><Plus size={17}/></button></div></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
