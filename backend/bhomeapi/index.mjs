@@ -12,7 +12,7 @@ function headers(origin) {
   return {
     "Access-Control-Allow-Origin": permitted,
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
     "Vary": "Origin",
     "Content-Type": "application/json"
   };
@@ -229,6 +229,83 @@ export default {
         await client.query("ROLLBACK");
         console.error("home_layout_save_failed", error?.message);
         return json({ error: "Unable to save home layout" }, 500, origin);
+      } finally { client.release(); }
+    }
+
+    if (url.pathname === "/api/farm/action" && request.method === "POST") {
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 2000) return json({ error: "Request is too large" }, 413, origin);
+        body = JSON.parse(raw);
+      } catch { return json({ error: "Invalid JSON body" }, 400, origin); }
+      const action = body?.action;
+      const plotNumber = body?.plotNumber;
+      const cropKey = body?.cropKey;
+      if (!["plant","harvest"].includes(action) || !Number.isInteger(plotNumber) || plotNumber < 1 || plotNumber > 100 ||
+          (action === "plant" && (typeof cropKey !== "string" || cropKey.length > 80))) {
+        return json({ error: "Invalid farm action" }, 400, origin);
+      }
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const player = await loadOrCreatePlayer(client, authUserId);
+        const plotResult = await client.query(
+          "SELECT plot_number,crop_key,planted_at,ready_at FROM garden_plots WHERE player_id=$1 AND plot_number=$2 FOR UPDATE",
+          [player.id,plotNumber]
+        );
+        if (!plotResult.rows.length) {
+          await client.query("ROLLBACK");
+          return json({ error: "Garden plot not found" }, 404, origin);
+        }
+        const plot = plotResult.rows[0];
+        if (action === "plant") {
+          if (plot.crop_key) {
+            await client.query("ROLLBACK");
+            return json({ error: "This plot is already growing a crop" }, 409, origin);
+          }
+          const cropResult = await client.query(
+            "SELECT crop_key,grow_seconds,active FROM crop_catalog WHERE crop_key=$1",
+            [cropKey]
+          );
+          if (!cropResult.rows.length || !cropResult.rows[0].active) {
+            await client.query("ROLLBACK");
+            return json({ error: "This seed is unavailable" }, 404, origin);
+          }
+          const seed = await client.query(
+            "UPDATE player_seeds SET quantity=quantity-1 WHERE player_id=$1 AND crop_key=$2 AND quantity>0 RETURNING quantity",
+            [player.id,cropKey]
+          );
+          if (!seed.rows.length) {
+            await client.query("ROLLBACK");
+            return json({ error: "You do not have that seed" }, 409, origin);
+          }
+          await client.query(
+            "UPDATE garden_plots SET crop_key=$3,planted_at=now(),ready_at=now()+($4::int * interval '1 second') WHERE player_id=$1 AND plot_number=$2",
+            [player.id,plotNumber,cropKey,cropResult.rows[0].grow_seconds]
+          );
+        } else {
+          if (!plot.crop_key || !plot.ready_at || new Date(plot.ready_at).getTime() > Date.now()) {
+            await client.query("ROLLBACK");
+            return json({ error: "This crop is not ready to harvest yet" }, 409, origin);
+          }
+          await client.query(
+            `INSERT INTO player_crops (player_id,crop_key,quantity) VALUES ($1,$2,1)
+             ON CONFLICT (player_id,crop_key) DO UPDATE SET quantity=player_crops.quantity+1`,
+            [player.id,plot.crop_key]
+          );
+          await client.query(
+            "UPDATE garden_plots SET crop_key=NULL,planted_at=NULL,ready_at=NULL WHERE player_id=$1 AND plot_number=$2",
+            [player.id,plotNumber]
+          );
+        }
+        const state = await readState(client,player);
+        await client.query("COMMIT");
+        return json({ ok:true, state },200,origin);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        console.error("farm_action_failed",error?.message);
+        return json({ error:"Unable to complete farm action" },500,origin);
       } finally { client.release(); }
     }
     return json({ error: "Not found" }, 404, origin);
