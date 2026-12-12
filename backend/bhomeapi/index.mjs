@@ -33,7 +33,7 @@ async function loadOrCreatePlayer(client, authUserId) {
     `INSERT INTO players (auth_user_id, display_name)
      VALUES ($1, 'Homeowner')
      ON CONFLICT (auth_user_id) DO UPDATE SET updated_at = now()
-     RETURNING id, display_name`,
+     RETURNING id, display_name, discord_user_id`,
     [authUserId]
   );
   const player = result.rows[0];
@@ -92,6 +92,23 @@ async function loadOrCreatePlayer(client, authUserId) {
   }
   return player;
 }
+
+async function getBarracksWallet(discordUserId) {
+  const base = String(process.env.BARRACKS_BOT_API_URL || "").replace(/\\/$/, "");
+  const secret = process.env.MARKETPLACE_API_SECRET || "";
+  if (!base || !secret) throw new Error("Barracks wallet bridge is not configured");
+  const response = await fetch(base + "/internal/marketplace/balance/" + encodeURIComponent(discordUserId), {
+    headers: { Authorization: "Bearer " + secret, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+    cache: "no-store"
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.discordId !== discordUserId || !Number.isSafeInteger(Number(data.wallet)) || Number(data.wallet) < 0) {
+    throw new Error(data.error || "Unable to verify Barracks membership or wallet");
+  }
+  return Number(data.wallet);
+}
+
 async function readState(client, player) {
   const [wallet, home, furniture, placements, plots, seeds, crops, products, processing, wardrobe, character] = await Promise.all([
     client.query("SELECT bcash_balance, source, last_synced_at FROM player_wallets WHERE player_id=$1", [player.id]),
@@ -129,6 +146,65 @@ export default {
     }
     const authUserId = await identify(request);
     if (!authUserId) return json({ error: "Unauthorized" }, 401, origin);
+
+
+    if (url.pathname === "/api/account/link-discord" && request.method === "POST") {
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 6000) return json({ error: "Request is too large" }, 413, origin);
+        body = JSON.parse(raw);
+      } catch { return json({ error: "Invalid JSON body" }, 400, origin); }
+      const accessToken = body?.accessToken;
+      if (typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 5000) {
+        return json({ error: "A valid Discord authorization token is required" }, 400, origin);
+      }
+      try {
+        const identityResponse = await fetch("https://discord.com/api/users/@me", {
+          headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+          signal: AbortSignal.timeout(8000),
+          cache: "no-store"
+        });
+        if (!identityResponse.ok) return json({ error: "Discord authorization expired or was denied" }, 401, origin);
+        const identity = await identityResponse.json();
+        const discordUserId = String(identity?.id || "");
+        if (!/^\\d{17,20}$/.test(discordUserId) || identity?.bot) return json({ error: "Invalid Discord account" }, 400, origin);
+        const wallet = await getBarracksWallet(discordUserId);
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const player = await loadOrCreatePlayer(client, authUserId);
+          if (player.discord_user_id && player.discord_user_id !== discordUserId) {
+            await client.query("ROLLBACK");
+            return json({ error: "A different Discord account is already linked. Contact support to change it." }, 409, origin);
+          }
+          await client.query("UPDATE players SET discord_user_id=$2,updated_at=now() WHERE id=$1",[player.id,discordUserId]);
+          await client.query("COMMIT");
+          return json({ ok:true,discordUserId,discordName:String(identity.global_name || identity.username || "Barracks Member"),wallet },200,origin);
+        } catch (error) {
+          await client.query("ROLLBACK");
+          if (error?.code === "23505") return json({ error: "This Discord account is already linked to another B-Home account" },409,origin);
+          throw error;
+        } finally { client.release(); }
+      } catch (error) {
+        console.error("discord_link_failed",error?.message);
+        return json({ error:error?.message === "Barracks wallet bridge is not configured" ? "Barracks wallet connection is not configured yet" : "Could not verify your Barracks account" },503,origin);
+      }
+    }
+
+    if (url.pathname === "/api/wallet" && request.method === "GET") {
+      const client = await pool.connect();
+      try {
+        const playerResult = await client.query("SELECT id,discord_user_id FROM players WHERE auth_user_id=$1",[authUserId]);
+        const player = playerResult.rows[0];
+        if (!player?.discord_user_id) return json({ linked:false,error:"Connect your Barracks Discord account to view bCash" },200,origin);
+        const wallet = await getBarracksWallet(player.discord_user_id);
+        return json({ linked:true,discordUserId:player.discord_user_id,wallet },200,origin);
+      } catch (error) {
+        console.error("wallet_read_failed",error?.message);
+        return json({ error:"Unable to read Barracks wallet" },503,origin);
+      } finally { client.release(); }
+    }
 
     if (url.pathname === "/api/state" && request.method === "GET") {
       const client = await pool.connect();
