@@ -68,7 +68,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   box(.18,2.7,10,0xf2e5d1,-6,1.35,0,house);box(.18,2.7,10,0xf2e5d1,6,1.35,0,house);
   // Room partitions with generous door openings.
   box(.14,2.4,3.0,0xe7d7c1,0,1.2,-3.5,house);box(.14,2.4,3.0,0xe7d7c1,0,1.2,3.5,house);
-  box(5.5,2.4,.14,0xe7d7c1,3.25,1.2,0,house);
+  box(1.7,2.4,.14,0xe7d7c1,1.35,1.2,0,house);box(2.0,2.4,.14,0xe7d7c1,5.0,1.2,0,house);
   // Decorative wall trim and windows.
   for(const z of [-4.95,4.95])box(11.7,.12,.08,0xc59c72,0,2.55,z,house);
   box(1.8,1.25,.08,0x9ac4cf,-3.2,1.85,-4.88,house);box(1.65,1.12,.1,0xf4f0e7,-3.2,1.85,-4.78,house);
@@ -119,7 +119,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.current.x;
    let dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.current.z;
    const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}
-   const moving=len>.08;if(moving){const speed=3.2*dt;avatar.position.x+=dx*speed;avatar.position.z+=dz*speed;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-5.45,5.45);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-4.45,4.45);avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);}
+   const moving=len>.08;if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);if(!crossX||Math.abs(nz)<=2.0)avatar.position.x=nx;if(!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95)avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);}
    else legs.forEach(leg=>leg.rotation.x=0);
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
    const camX=target.x+Math.sin(yaw)*zoom*.55,camZ=target.z+Math.cos(yaw)*zoom*.75;
