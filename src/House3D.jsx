@@ -215,9 +215,9 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
     avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,6,dt);
     const crouchBlend=sitMotion?Math.max(0,1-sitMotion.elapsed/sitMotion.duration/.2):0;
     const sitBlend=sitMotion?THREE.MathUtils.clamp((sitMotion.elapsed/sitMotion.duration-.2)/.8,0,1):1;
-    torso.position.y=THREE.MathUtils.damp(torso.position.y,.84-crouchBlend*.08+breath,8,dt);
+    torso.position.y=THREE.MathUtils.damp(torso.position.y,1.28-crouchBlend*.08+breath,8,dt);
     torso.rotation.x=THREE.MathUtils.damp(torso.rotation.x,sitMotion?(-.18*(1-flight)+.08*flight*(1-landing)):-.045+settle,8,dt);
-    head.position.y=THREE.MathUtils.damp(head.position.y,1.42+breath,7,dt);
+    head.position.y=THREE.MathUtils.damp(head.position.y,1.87+breath,7,dt);
     legs.forEach((leg,i)=>{
      leg.position.y=THREE.MathUtils.damp(leg.position.y,.42,8,dt);
      const legTarget=sitMotion?THREE.MathUtils.lerp(-.25,-1.28,sitBlend):-1.28;
@@ -227,7 +227,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
      leg.userData.knee.rotation.x=THREE.MathUtils.damp(leg.userData.knee.rotation.x,kneeTarget,8,dt);
     });
     arms.forEach((arm,i)=>{
-     arm.position.y=THREE.MathUtils.damp(arm.position.y,1.08,8,dt);
+     arm.position.y=THREE.MathUtils.damp(arm.position.y,1.4,8,dt);
      const armTarget=sitMotion?(-.72+Math.sin(sitMotion.elapsed*9+i*Math.PI)*.1*(1-landing)):-.58+Math.sin(frame*1.4+i)*.012;
      arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,armTarget,8,dt);
      arm.rotation.z=THREE.MathUtils.damp(arm.rotation.z,sitMotion?(i===0?-.24:.24):(i===0?-.1:.1),7,dt);
