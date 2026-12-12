@@ -56,6 +56,15 @@ function App(){
   const [character,setCharacter] = useState({hair:'hair-brown',outfit:'outfit-basic',accessory:null,companion:null});
   const [ownedLooks,setOwnedLooks] = useState(['hair-brown','outfit-basic']);
   const [room,setRoom] = useState('Living Room');
+  useEffect(()=>{localStorage.setItem('bhome.cash',String(cash));},[cash]);
+  useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
+  useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
+  useEffect(()=>{localStorage.setItem('bhome.seeds',JSON.stringify(seeds));},[seeds]);
+  useEffect(()=>{localStorage.setItem('bhome.harvest',JSON.stringify(harvest));},[harvest]);
+  useEffect(()=>{localStorage.setItem('bhome.plots',JSON.stringify(plots));},[plots]);
+  useEffect(()=>{localStorage.setItem('bhome.character',JSON.stringify(character));},[character]);
+  useEffect(()=>{localStorage.setItem('bhome.ownedLooks',JSON.stringify(ownedLooks));},[ownedLooks]);
+
   const notify = (s)=>{setToast(s);setTimeout(()=>setToast(''),2200)};
   const selectedItem = items.find(i=>i.uid===selected);
   const itemInfo = (id)=>catalog.find(c=>c.id===id);
