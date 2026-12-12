@@ -372,7 +372,7 @@ export default {
           await finalClient.query("UPDATE bhome_wallet_action_ledger SET status='completed',wallet_after=$2,updated_at=now() WHERE request_id=$1",[saved.request_id,Number(botData.wallet)]);
         }
         const playerResult=await finalClient.query("SELECT id,display_name,discord_user_id FROM players WHERE id=$1",[saved.player_id]);
-        const state=await readState(client,playerResult.rows[0]);
+        const state=await readState(finalClient,playerResult.rows[0]);
         state.wallet={bcash_balance:Number(botData.wallet),source:"barracks_bot",last_synced_at:new Date().toISOString()};
         await finalClient.query("COMMIT");
         return json({ ok:true,duplicate:saved.status==="completed",wallet:Number(botData.wallet),state },200,origin);
