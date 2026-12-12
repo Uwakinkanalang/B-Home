@@ -49,7 +49,14 @@ const looks = [
   {id:'hat-crown',type:'Accessory',name:'Flower Crown',price:750,emoji:'🌼'},
   {id:'glasses',type:'Accessory',name:'Round Glasses',price:400,emoji:'👓'},
   {id:'bag',type:'Accessory',name:'Mini Satchel',price:600,emoji:'🎒'},
-  {id:'pet',type:'Companion',name:'Tiny Bunny',price:1800,emoji:'🐰'}
+  {id:'pet',type:'Companion',name:'Tiny Bunny',price:1800,emoji:'🐰'},
+  {id:'hair-curly',type:'Hair',name:'Soft Curls',price:950,emoji:'🌀'},
+  {id:'hair-silver',type:'Hair',name:'Moonlight Silver',price:1650,emoji:'🌙'},
+  {id:'outfit-raincoat',type:'Outfit',name:'Sunny Raincoat',price:1250,emoji:'🌦️'},
+  {id:'outfit-overalls',type:'Outfit',name:'Denim Overalls',price:1100,emoji:'👖'},
+  {id:'cat-ears',type:'Accessory',name:'Kitty Ears',price:700,emoji:'🐱'},
+  {id:'scarf',type:'Accessory',name:'Cozy Scarf',price:550,emoji:'🧣'},
+  {id:'pet-cat',type:'Companion',name:'Little Calico',price:2400,emoji:'🐈'}
 ];
 const initialItems = [
   { uid:1, item:'sofa', x:36, y:57, rotation:0 },
