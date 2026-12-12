@@ -15,3 +15,9 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm run build:api
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bhome-neon-function
+          path: dist/bhomeapi.zip
+          if-no-files-found: error
