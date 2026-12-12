@@ -1,16 +1,34 @@
 import React,{useEffect,useState} from 'react';
 import {authClient} from './auth-client';
-import {LogIn,LogOut,UserRound,X,Cloud} from 'lucide-react';
+import {LogIn,LogOut,UserRound,X,Cloud,MessageCircle} from 'lucide-react';
 
 const API_URL=import.meta.env.VITE_BHOME_API_URL||'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
+const AUTH_URL=import.meta.env.VITE_NEON_AUTH_URL||'https://ep-winter-haze-bi2ag5dp.neonauth.c-5.ap-southeast-1.aws.neon.tech/bhome/auth';
 const APP_RETURN=()=>window.location.origin+'/B-Home/';
 
 async function accessToken(){
- const result=await authClient.token();
- if(result?.error)throw new Error(result.error.message||'Neon could not issue an access token.');
- const token=result?.data?.token;
- if(!token)throw new Error('Discord sign-in is active, but Neon did not provide the access token needed to load your B-Home wallet. Please sign out and sign in again.');
- return token;
+ // Prefer the official Neon client method.
+ try{
+  const result=await authClient.token();
+  if(result?.data?.token)return result.data.token;
+  if(result?.error)console.warn('Neon SDK token response:',result.error);
+ }catch(error){
+  console.warn('Neon SDK token request failed; trying the managed token endpoint.',error);
+ }
+
+ // Fallback: request a fresh JWT using the existing Neon Auth session cookie.
+ // The session cookie itself is not a JWT and must never be sent to the game API.
+ const response=await fetch(AUTH_URL.replace(/\\/$/,'')+'/token',{
+  method:'GET',
+  credentials:'include',
+  headers:{Accept:'application/json'},
+  cache:'no-store'
+ });
+ const payload=await response.json().catch(()=>({}));
+ const token=payload?.token||payload?.data?.token;
+ if(response.ok&&typeof token==='string'&&token.split('.').length===3)return token;
+ const detail=payload?.message||payload?.error||'Neon did not return a JWT (HTTP '+response.status+').';
+ throw new Error('Discord is signed in, but B-Home could not get a secure wallet access token. '+detail);
 }
 
 export default function AuthPanel({onCloudState}){
