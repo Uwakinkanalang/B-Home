@@ -75,6 +75,7 @@ function App(){
   const [ownedLooks,setOwnedLooks] = useState(()=>readSaved('bhome.ownedLooks',['hair-brown','outfit-basic']));
   const [room,setRoom] = useState(()=>readSaved('bhome.room','Living Room',false));
   const [roomLayouts,setRoomLayouts] = useState(()=>readSaved('bhome.roomLayouts',{'Living Room':readSaved('bhome.items',initialItems)}));
+  const [roomSwitching,setRoomSwitching] = useState(false);
   const [cloudReady,setCloudReady] = useState(false);
   const [cloudSaveStatus,setCloudSaveStatus] = useState('');
   const acceptCloudState = (state)=>{
@@ -119,15 +120,16 @@ function App(){
     return result.state;
   };
   const changeRoom=async(nextRoom)=>{
-    if(nextRoom===room)return;
-    if(cloudReady){
-      try{await saveRoomLayout(room,items,character);}
-      catch(error){notify(error.message||'Could not save this room yet');return;}
-    }
-    setRoomLayouts(prev=>({...prev,[room]:items}));
-    setItems(roomLayouts[nextRoom]||[]);
-    setSelected(null);
-    setRoom(nextRoom);
+    if(nextRoom===room||roomSwitching)return;
+    setRoomSwitching(true);
+    try{
+      if(cloudReady)await saveRoomLayout(room,items,character);
+      setRoomLayouts(prev=>({...prev,[room]:items}));
+      setItems(roomLayouts[nextRoom]||[]);
+      setSelected(null);
+      setRoom(nextRoom);
+    }catch(error){notify(error.message||'Could not save this room yet');}
+    finally{setRoomSwitching(false);}
   };
   useEffect(()=>{
     if(!cloudReady)return;
@@ -286,7 +288,7 @@ function App(){
               {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>setSelected(i.uid)} title={c.name}><span>{c.icon}</span></button>})}
               <div className="room-plaque">HOME SWEET HOME</div>
             </div>
-            <div className="room-footer"><div><b>{room}</b><small>{items.length} pieces of furniture</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
+            <div className="room-footer"><div><b>{room}</b><small>{items.length} pieces of furniture</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
           <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
             {selectedItem?<><div className="selected-preview"><span>{itemInfo(selectedItem.item).icon}</span><div><b>{itemInfo(selectedItem.item).name}</b><small>Selected furniture</small></div></div><div className="control-label">MOVE ITEM</div><div className="move-controls"><button onClick={()=>moveSelected('y',-4)}>↑</button><div><button onClick={()=>moveSelected('x',-4)}>←</button><button onClick={()=>moveSelected('y',4)}>↓</button><button onClick={()=>moveSelected('x',4)}>→</button></div></div><button className="wide-soft" onClick={rotate}><RotateCw size={16}/> Rotate furniture</button><button className="wide-danger" onClick={remove}><Trash2 size={16}/> Put back in collection</button></>:<div className="empty-selection">Tap a piece of furniture in your room to edit it.</div>}
