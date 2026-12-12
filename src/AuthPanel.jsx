@@ -24,7 +24,7 @@ export default function AuthPanel({onCloudState}){
       if(!response.ok) throw new Error(response.status===401?'Session expired':'Cloud profile unavailable');
       const state=await response.json();
       onCloudState?.(state);
-      setCloudStatus('Account connected · '+state.player.display_name+' · home layout sync active');
+      setCloudStatus('Account connected · '+state.player.display_name+' · home and garden sync active');
     }catch{
       onCloudState?.(null);
       setCloudStatus('Signed in · cloud save unavailable');
@@ -63,7 +63,7 @@ export default function AuthPanel({onCloudState}){
   }
   return <div className="auth-area">
     {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in</button>}
-    {session?.user&&<span className="cloud-status" title="Your account is connected, but gameplay progress is not synced to the cloud yet.">{cloudStatus.includes('connected')?<Cloud size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
+    {session?.user&&<span className="cloud-status" title="Your home layout, character appearance, seeds, crops and garden plots sync to your account.">{cloudStatus.includes('connected')?<Cloud size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
     {open&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-dialog" onClick={e=>e.stopPropagation()}>
       <button className="auth-close" onClick={()=>setOpen(false)}><X size={17}/></button>
       <div className="auth-emoji">🏡</div><h2>{mode==='signup'?'Create your home account':'Welcome back!'}</h2><p>Save your home and garden across devices.</p>
