@@ -234,3 +234,20 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 .garden-expansion button{flex:none;border:0;border-radius:10px;background:#84986b;color:white;padding:9px 15px;font-weight:700;font-size:11px;min-height:38px}
 .garden-expansion button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:520px){.garden-progress>div:first-child{align-items:flex-start;flex-direction:column;gap:3px}.garden-progress small{text-align:left}.garden-expansion{align-items:flex-start}.garden-expansion button{min-height:40px}}
+
+/* Walkable homeowner character */
+.room-scene{cursor:crosshair;isolation:isolate}
+.room-character{position:absolute;z-index:5;width:54px;height:86px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none;filter:drop-shadow(0 5px 4px #55442c35);transition:left .18s ease-out,top .18s ease-out}
+.room-character-shadow{position:absolute;bottom:0;width:42px;height:13px;border-radius:50%;background:#56462f35;filter:blur(4px)}
+.room-character-hair{position:absolute;top:0;font-size:22px;line-height:1;z-index:3}
+.room-character-face{position:absolute;top:15px;font-size:32px;line-height:1;z-index:2}
+.room-character-outfit{position:absolute;top:43px;font-size:30px;line-height:1;z-index:2}
+.room-character-accessory{position:absolute;top:10px;right:-7px;font-size:17px;z-index:4}
+.room-character-pet{position:absolute;bottom:3px;left:-23px;font-size:23px;z-index:4}
+.walk-controls{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fffdf9;border-top:1px solid #eee7dc;flex-wrap:wrap}
+.walk-controls>span{font-size:9px;font-weight:800;letter-spacing:1px;color:#87936e}
+.walk-controls>small{font-size:9px;color:#9b9184;flex:1 1 150px}
+.walk-pad{display:flex;gap:5px}
+.walk-pad button{width:34px;height:32px;border:1px solid #e7dfd2;border-radius:9px;background:#f6f2e9;color:#657c55;font-size:17px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.walk-pad button:active{background:#dfe8d4;transform:scale(.94)}
+@media(max-width:700px){.room-character{transform-origin:center bottom}.walk-controls{gap:8px;padding:10px}.walk-controls>small{flex-basis:100%}.walk-pad{margin-left:auto}}
