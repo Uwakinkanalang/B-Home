@@ -79,7 +79,7 @@ function App(){
     setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
     setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
     setProducts(Object.fromEntries((state.products||[]).map(x=>[x.product_key,Number(x.quantity)])));
-    setCash(Number.isSafeInteger(Number(state.wallet?.bcash_balance))?Number(state.wallet.bcash_balance):null);
+    setCash(state.wallet?.bcash_balance!=null&&Number.isSafeInteger(Number(state.wallet.bcash_balance))?Number(state.wallet.bcash_balance):null);
     setProcessing(Object.fromEntries((state.processing||[]).map(x=>[x.recipe_key,{readyAt:new Date(x.ready_at).getTime()}])));
     setPlots((state.plots||[]).map(p=>({id:Number(p.plot_number),crop:p.crop_key,readyAt:p.ready_at?new Date(p.ready_at).getTime():null})));
     if(state.character)setCharacter({hair:state.character.hair_key||'hair-brown',outfit:state.character.outfit_key||'outfit-basic',accessory:state.character.accessory_key||null,companion:state.character.companion_key||null});
