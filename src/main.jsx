@@ -76,6 +76,9 @@ function App(){
     setItems((state.placements||[]).map((p,index)=>({uid:index+1,item:p.item_key,x:Number(p.x),y:Number(p.y),rotation:Number(p.rotation)})));
     setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
     setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
+    setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+    setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+    setPlots((state.plots||[]).map(p=>({id:Number(p.plot_number),crop:p.crop_key,readyAt:p.ready_at?new Date(p.ready_at).getTime():null})));
     if(state.character)setCharacter({hair:state.character.hair_key||'hair-brown',outfit:state.character.outfit_key||'outfit-basic',accessory:state.character.accessory_key||null,companion:state.character.companion_key||null});
     if(state.home?.active_room)setRoom(state.home.active_room);
     setCloudReady(true);
@@ -123,18 +126,30 @@ function App(){
   const moveSelected=(axis,delta)=>setItems(v=>v.map(i=>i.uid===selected?{...i,[axis]:Math.max(10,Math.min(90,i[axis]+delta))}:i));
   const rotate=()=>setItems(v=>v.map(i=>i.uid===selected?{...i,rotation:(i.rotation+45)%360}:i));
   const remove=()=>{setItems(v=>v.filter(i=>i.uid!==selected));setSelected(null);notify('Moved back to your furniture collection');};
+  const farmAction=async(action,plotNumber,cropKey)=>{
+    try{
+      const tokenResult=await authClient.token();
+      const token=tokenResult.data?.token;
+      if(!token)throw new Error('Sign in to save your garden.');
+      const response=await fetch(BHOME_API_URL+'/api/farm/action',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action,plotNumber,cropKey})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'Farm action failed');
+      const state=result.state;
+      setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+      setHarvest(Object.fromEntries((state.crops||[]).map(x=>[x.crop_key,Number(x.quantity)])));
+      setPlots((state.plots||[]).map(p=>({id:Number(p.plot_number),crop:p.crop_key,readyAt:p.ready_at?new Date(p.ready_at).getTime():null})));
+      const crop=crops.find(x=>x.id===cropKey)||crops.find(x=>x.id===state.crops?.at(-1)?.crop_key);
+      notify(action==='plant'?(crop?.name||'Crop')+' planted!':(crop?.name||'Crop')+' harvested! Process or sell it.');
+    }catch(error){notify(error.message||'Could not save garden action');}
+  };
   const plant=(plotId,crop)=>{
+    if(!cloudReady){notify('Sign in to plant and save your garden');return;}
     if((seeds[crop.id]||0)<1){notify('You need more seeds');return;}
-    if(cash<0)return;
-    setSeeds(v=>({...v,[crop.id]:v[crop.id]-1}));
-    setPlots(v=>v.map(p=>p.id===plotId?{...p,crop:crop.id,readyAt:Date.now()+(crop.id==='carrot'?20000:crop.id==='tomato'?35000:50000)}:p));
-    notify(crop.name+' planted!');
+    farmAction('plant',plotId,crop.id);
   };
   const harvestPlot=(plot)=>{
-    const crop=crops.find(c=>c.id===plot.crop);
-    setHarvest(v=>({...v,[crop.id]:(v[crop.id]||0)+1}));
-    setPlots(v=>v.map(p=>p.id===plot.id?{...p,crop:null,readyAt:null}:p));
-    notify(crop.name+' harvested! Process or sell it.');
+    if(!cloudReady){notify('Sign in to harvest and save your garden');return;}
+    farmAction('harvest',plot.id,plot.crop);
   };
   const processCrop=(recipe)=>{
     if((harvest[recipe.crop]||0)<recipe.input){notify('You need '+recipe.input+' '+recipe.crop+' to make this.');return;}
