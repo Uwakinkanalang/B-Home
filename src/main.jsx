@@ -188,4 +188,10 @@ function App(){
     {toast&&<div className="toast">{toast}</div>}
   </div>
 }
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('B-Home offline support unavailable:', error));
+  });
+}
+
 createRoot(document.getElementById('root')).render(<App/>);
