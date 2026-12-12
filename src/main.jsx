@@ -47,6 +47,7 @@ const initialItems = [
   { uid:3, item:'plant', x:76, y:28, rotation:0 },
   { uid:4, item:'rug', x:48, y:48, rotation:0 }
 ];
+const ROOM_OPTIONS = ['Living Room','Bedroom','Kitchen'];
 function readSaved(key,fallback,parse=true){
   try{const value=localStorage.getItem(key);return value===null?fallback:(parse?JSON.parse(value):value);}catch{return fallback;}
 }
@@ -69,11 +70,21 @@ function App(){
   const [character,setCharacter] = useState(()=>readSaved('bhome.character',{hair:'hair-brown',outfit:'outfit-basic',accessory:null,companion:null}));
   const [ownedLooks,setOwnedLooks] = useState(()=>readSaved('bhome.ownedLooks',['hair-brown','outfit-basic']));
   const [room,setRoom] = useState(()=>readSaved('bhome.room','Living Room',false));
+  const [roomLayouts,setRoomLayouts] = useState(()=>readSaved('bhome.roomLayouts',{'Living Room':readSaved('bhome.items',initialItems)}));
   const [cloudReady,setCloudReady] = useState(false);
   const [cloudSaveStatus,setCloudSaveStatus] = useState('');
   const acceptCloudState = (state)=>{
     if(!state){setCloudReady(false);setCloudSaveStatus('');setCash(null);return;}
-    setItems((state.placements||[]).map((p,index)=>({uid:index+1,item:p.item_key,x:Number(p.x),y:Number(p.y),rotation:Number(p.rotation)})));
+    const layouts={};
+    (state.placements||[]).forEach(p=>{
+      const key=p.room_key||state.home?.active_room||'Living Room';
+      if(!layouts[key])layouts[key]=[];
+      layouts[key].push({uid:layouts[key].length+1,item:p.item_key,x:Number(p.x),y:Number(p.y),rotation:Number(p.rotation)});
+    });
+    const activeRoom=state.home?.active_room||'Living Room';
+    setRoomLayouts(layouts);
+    setRoom(activeRoom);
+    setItems(layouts[activeRoom]||[]);
     setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
     setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
     setSeeds(Object.fromEntries((state.seeds||[]).map(x=>[x.crop_key,Number(x.quantity)])));
@@ -83,25 +94,50 @@ function App(){
     setProcessing(Object.fromEntries((state.processing||[]).map(x=>[x.recipe_key,{readyAt:new Date(x.ready_at).getTime()}])));
     setPlots((state.plots||[]).map(p=>({id:Number(p.plot_number),crop:p.crop_key,readyAt:p.ready_at?new Date(p.ready_at).getTime():null})));
     if(state.character)setCharacter({hair:state.character.hair_key||'hair-brown',outfit:state.character.outfit_key||'outfit-basic',accessory:state.character.accessory_key||null,companion:state.character.companion_key||null});
-    if(state.home?.active_room)setRoom(state.home.active_room);
     setCloudReady(true);
     setCloudSaveStatus('Cloud home loaded');
+  };
+  const saveRoomLayout=async(roomName,layout,appearance)=>{
+    const tokenResult=await authClient.token();
+    const token=tokenResult.data?.token;
+    if(!token)throw new Error('Your sign-in session expired.');
+    const response=await fetch(BHOME_API_URL+'/api/home/layout',{
+      method:'PUT',
+      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        activeRoom:roomName,
+        placements:layout.map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation})),
+        character:{hair_key:appearance.hair,outfit_key:appearance.outfit,accessory_key:appearance.accessory,companion_key:appearance.companion}
+      })
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'Cloud save failed');
+    return result.state;
+  };
+  const changeRoom=async(nextRoom)=>{
+    if(nextRoom===room)return;
+    if(cloudReady){
+      try{await saveRoomLayout(room,items,character);}
+      catch(error){notify(error.message||'Could not save this room yet');return;}
+    }
+    setRoomLayouts(prev=>({...prev,[room]:items}));
+    setItems(roomLayouts[nextRoom]||[]);
+    setSelected(null);
+    setRoom(nextRoom);
   };
   useEffect(()=>{
     if(!cloudReady)return;
     let cancelled=false;
     const timer=setTimeout(async()=>{
       try{
-        const tokenResult=await authClient.token();
-        const token=tokenResult.data?.token;
-        if(!token)throw new Error('No session token');
-        const response=await fetch(BHOME_API_URL+'/api/home/layout',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({activeRoom:room,placements:items.map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation})),character:{hair_key:character.hair,outfit_key:character.outfit,accessory_key:character.accessory,companion_key:character.companion}})});
-        if(!response.ok)throw new Error('Cloud save failed');
+        await saveRoomLayout(room,items,character);
         if(!cancelled)setCloudSaveStatus('Home saved to cloud');
       }catch{if(!cancelled)setCloudSaveStatus('Cloud save retry needed');}
     },650);
     return ()=>{cancelled=true;clearTimeout(timer);};
   },[cloudReady,items,room,character]);
+  useEffect(()=>{setRoomLayouts(prev=>({...prev,[room]:items}));},[room,items]);
+  useEffect(()=>{localStorage.setItem('bhome.roomLayouts',JSON.stringify(roomLayouts));},[roomLayouts]);
   useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
   useEffect(()=>{localStorage.setItem('bhome.seeds',JSON.stringify(seeds));},[seeds]);
@@ -121,6 +157,11 @@ function App(){
     walletAction('buy_furniture',item.id,item.name+' purchased!');
   };
   const place = (id)=>{
+    const layouts={...roomLayouts,[room]:items};
+    if(Object.values(layouts).flat().some(x=>x.item===id)){
+      notify('This furniture is already placed in one of your rooms.');
+      return;
+    }
     const free = items.length===0 ? {x:50,y:50} : {x:25+(items.length*13)%55,y:30+(items.length*17)%45};
     const uid=Date.now();setItems(v=>[...v,{uid,item:id,...free,rotation:0}]);setSelected(uid);notify('Furniture placed!');
   };
@@ -241,7 +282,7 @@ function App(){
               {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>setSelected(i.uid)} title={c.name}><span>{c.icon}</span></button>})}
               <div className="room-plaque">HOME SWEET HOME</div>
             </div>
-            <div className="room-footer"><div><b>Living Room</b><small>{items.length} pieces of furniture</small></div><div className="room-dots"><span className="current"/><span/><span/></div></div>
+            <div className="room-footer"><div><b>{room}</b><small>{items.length} pieces of furniture</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
           <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
             {selectedItem?<><div className="selected-preview"><span>{itemInfo(selectedItem.item).icon}</span><div><b>{itemInfo(selectedItem.item).name}</b><small>Selected furniture</small></div></div><div className="control-label">MOVE ITEM</div><div className="move-controls"><button onClick={()=>moveSelected('y',-4)}>↑</button><div><button onClick={()=>moveSelected('x',-4)}>←</button><button onClick={()=>moveSelected('y',4)}>↓</button><button onClick={()=>moveSelected('x',4)}>→</button></div></div><button className="wide-soft" onClick={rotate}><RotateCw size={16}/> Rotate furniture</button><button className="wide-danger" onClick={remove}><Trash2 size={16}/> Put back in collection</button></>:<div className="empty-selection">Tap a piece of furniture in your room to edit it.</div>}
