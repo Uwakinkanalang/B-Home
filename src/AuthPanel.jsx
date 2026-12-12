@@ -66,7 +66,9 @@ export default function AuthPanel({onCloudState}){
     if(!returnedState||!expectedState||returnedState!==expectedState||!verifier||issuer!=='https://discord.com'){
       throw new Error('Discord sign-in verification failed. Please try again.');
     }
-    const configResponse=await fetch(API_URL+'/api/account/discord-config');
+    const configToken=(await authClient.token()).data?.token;
+    if(!configToken)throw new Error('Your B-Home session expired. Please sign in again.');
+    const configResponse=await fetch(API_URL+'/api/account/discord-config',{headers:{Authorization:'Bearer '+configToken}});
     const config=await configResponse.json();
     if(!configResponse.ok)throw new Error(config.error||'Discord linking is not configured.');
     const form=new URLSearchParams({
@@ -131,7 +133,9 @@ export default function AuthPanel({onCloudState}){
     setLinkBusy(true);setMessage('');
     try{
       if(!session?.user)throw new Error('Sign in to B-Home before connecting Discord.');
-      const response=await fetch(API_URL+'/api/account/discord-config');
+      const configToken=(await authClient.token()).data?.token;
+      if(!configToken)throw new Error('Your B-Home session expired. Please sign in again.');
+      const response=await fetch(API_URL+'/api/account/discord-config',{headers:{Authorization:'Bearer '+configToken}});
       const config=await response.json();
       if(!response.ok)throw new Error(config.error||'Discord linking is not configured yet.');
       const verifier=randomToken(48);
