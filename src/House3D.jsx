@@ -31,7 +31,15 @@ function addFurniture(group,item,x,z,rotation=0){
   box(1.28,.09,.62,light,0,h,0,g);
   if(item==='bookshelf')for(let y=.45;y<h;y+=.48)box(1.2,.06,.6,0x65452f,0,y,0,g);
   else box(.05,h*.6,.04,0xd5b27c,.15,h*.55,.31,g);
- }else if(item==='plant'||item==='flower'){
+ }else if(item==='rug'){
+  const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.055,48),material(0xb98d83));rug.position.y=.04;g.add(rug);const inner=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.06,48),material(0xe2c4ae));inner.position.y=.075;g.add(inner);
+ }else if(item==='mirror'){
+  box(.95,1.55,.12,wood,0,.82,0,g);box(.78,1.35,.04,0x9fc3c7,0,.85,.08,g);box(.08,1.6,.14,light,-.48,.82,.08,g);box(.08,1.6,.14,light,.48,.82,.08,g);
+ }else if(item==='wall-clock'){
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.12,32),material(wood));rim.rotation.x=Math.PI/2;rim.position.set(0,1.65,0);g.add(rim);const face=new THREE.Mesh(new THREE.CircleGeometry(.35,32),material(0xf7eedf));face.position.set(0,1.65,.07);g.add(face);const hand=new THREE.Mesh(new THREE.BoxGeometry(.025,.25,.018),material(0x514638));hand.position.set(0,1.72,.09);g.add(hand);
+ }else if(item==='flower'){
+  const vase=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,.48,18),material(0xc68f79));vase.position.y=.24;g.add(vase);for(let i=0;i<3;i++){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.62,8),material(0x54804c));stem.position.set((i-1)*.12,.78,0);g.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),material([0xe5a2a4,0xe7c36e,0xb7a3d4][i]));bloom.position.set((i-1)*.12,1.12,0);g.add(bloom);}
+ }else if(item==='plant'){
   const pot=new THREE.Mesh(new THREE.CylinderGeometry(.24,.32,.48,18),material(0xb66e50));pot.position.y=.24;g.add(pot);
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.85,10),material(0x4c8051));stem.position.y=.88;g.add(stem);
   for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),material(0x6e9a61));leaf.scale.set(1,.35,.55);leaf.position.set(Math.sin(i*1.25)*.35,1.05+i*.05,Math.cos(i*1.25)*.25);g.add(leaf);}
@@ -57,7 +65,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.1,100);camera.position.set(-3,8,12);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xfff4df,0x8c9a89,2.0));
-  const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+  const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);const warmLight=new THREE.PointLight(0xffdca1,18,8);warmLight.position.set(-3,2.6,1);scene.add(warmLight);
   const house=new THREE.Group();scene.add(house);
   const floor=box(12,.25,10,0xc99b6d,0,-.14,0,house);floor.receiveShadow=true;
   // Three connected rooms with open doorways, so the whole house is walkable.
@@ -71,8 +79,8 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   box(1.7,2.4,.14,0xe7d7c1,1.35,1.2,0,house);box(2.0,2.4,.14,0xe7d7c1,5.0,1.2,0,house);
   // Decorative wall trim and windows.
   for(const z of [-4.95,4.95])box(11.7,.12,.08,0xc59c72,0,2.55,z,house);
-  box(1.8,1.25,.08,0x9ac4cf,-3.2,1.85,-4.88,house);box(1.65,1.12,.1,0xf4f0e7,-3.2,1.85,-4.78,house);
-  box(1.75,1.15,.08,0x9ac4cf,3.1,1.85,-4.88,house);box(1.6,1.05,.1,0xf4f0e7,3.1,1.85,-4.77,house);
+  box(1.8,1.25,.08,0x9ac4cf,-3.2,1.85,-4.88,house);box(1.65,1.12,.1,0xf4f0e7,-3.2,1.85,-4.78,house);box(.07,1.2,.12,0xfaf5e9,-3.2,1.85,-4.7,house);box(1.7,.07,.12,0xfaf5e9,-3.2,1.85,-4.7,house);
+  box(1.75,1.15,.08,0x9ac4cf,3.1,1.85,-4.88,house);box(1.6,1.05,.1,0xf4f0e7,3.1,1.85,-4.77,house);box(.07,1.1,.12,0xfaf5e9,3.1,1.85,-4.7,house);box(1.6,.07,.12,0xfaf5e9,3.1,1.85,-4.7,house);
   makeRoomLabel('Living Room',-3,4.35,house);makeRoomLabel('Bedroom',3,4.35,house);makeRoomLabel('Kitchen',3,-4.35,house);
   // Doorway arches and floor rugs.
   box(1.25,.035,.9,0xb6a27d,-.05,.015,0,house);
