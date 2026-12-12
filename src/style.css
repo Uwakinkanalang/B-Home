@@ -131,3 +131,5 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 .room-toolbar button:disabled{opacity:.72;cursor:default}
 
 .room-dots button:disabled{opacity:.4;cursor:wait}
+
+.room-scene .placed-item{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.room-scene .placed-item:active{cursor:grabbing}
