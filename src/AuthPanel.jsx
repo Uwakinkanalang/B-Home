@@ -11,7 +11,7 @@ export default function AuthPanel(){
   const [displayName,setDisplayName]=useState('');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
-  useEffect(()=>{authClient.getSession().then(({data})=>setSession(data?.session||null)).catch(()=>{});},[]);
+  useEffect(()=>{authClient.getSession().then(({data})=>setSession(data?.user?data:null)).catch(()=>{});},[]);
   async function submit(e){
     e.preventDefault();setBusy(true);setMessage('');
     try{
@@ -19,7 +19,7 @@ export default function AuthPanel(){
         ? await authClient.signUp.email({email,password,name:displayName||email.split('@')[0]})
         : await authClient.signIn.email({email,password});
       if(result.error) throw new Error(result.error.message||'Unable to authenticate');
-      const current=await authClient.getSession();setSession(current.data?.session||null);setOpen(false);setPassword('');
+      const current=await authClient.getSession();setSession(current.data?.user?current.data:null);setOpen(false);setPassword('');
     }catch(err){setMessage(err.message||'Something went wrong.');}
     finally{setBusy(false);}
   }
