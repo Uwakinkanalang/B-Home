@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2, UserRound, Sparkles } from 'lucide-react';
 import './style.css';
@@ -82,6 +82,8 @@ function App(){
   const [room,setRoom] = useState(()=>readSaved('bhome.room','Living Room',false));
   const [roomLayouts,setRoomLayouts] = useState(()=>readSaved('bhome.roomLayouts',{'Living Room':readSaved('bhome.items',initialItems)}));
   const [roomSwitching,setRoomSwitching] = useState(false);
+  const roomSceneRef=useRef(null);
+  const furnitureDragRef=useRef(null);
   const [cloudReady,setCloudReady] = useState(false);
   const [cloudSaveStatus,setCloudSaveStatus] = useState('');
   const acceptCloudState = (state)=>{
@@ -180,6 +182,25 @@ function App(){
   const moveSelected=(axis,delta)=>setItems(v=>v.map(i=>i.uid===selected?{...i,[axis]:Math.max(10,Math.min(90,i[axis]+delta))}:i));
   const rotate=()=>setItems(v=>v.map(i=>i.uid===selected?{...i,rotation:(i.rotation+45)%360}:i));
   const remove=()=>{setItems(v=>v.filter(i=>i.uid!==selected));setSelected(null);notify('Moved back to your furniture collection');};
+  const startFurnitureDrag=(event,uid)=>{
+    if(event.pointerType==='mouse'&&event.button!==0)return;
+    const scene=roomSceneRef.current;
+    if(!scene)return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    furnitureDragRef.current={uid,pointerId:event.pointerId,rect:scene.getBoundingClientRect()};
+    setSelected(uid);
+  };
+  const moveFurnitureDrag=(event)=>{
+    const drag=furnitureDragRef.current;
+    if(!drag||drag.pointerId!==event.pointerId)return;
+    const x=Math.max(8,Math.min(92,((event.clientX-drag.rect.left)/drag.rect.width)*100));
+    const y=Math.max(8,Math.min(92,((event.clientY-drag.rect.top)/drag.rect.height)*100));
+    setItems(previous=>previous.map(item=>item.uid===drag.uid?{...item,x,y}:item));
+  };
+  const stopFurnitureDrag=(event)=>{
+    if(furnitureDragRef.current?.pointerId===event.pointerId)furnitureDragRef.current=null;
+  };
   const farmAction=async(action,plotNumber,cropKey)=>{
     try{
       const tokenResult=await authClient.token();
@@ -290,8 +311,8 @@ function App(){
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
           <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
-            <div className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')}><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
-              {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>setSelected(i.uid)} title={c.name}><span>{c.icon}</span></button>})}
+            <div ref={roomSceneRef} className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')}><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
+              {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onPointerDown={event=>startFurnitureDrag(event,i.uid)} onPointerMove={moveFurnitureDrag} onPointerUp={stopFurnitureDrag} onPointerCancel={stopFurnitureDrag} onClick={()=>setSelected(i.uid)} title={c.name}><span>{c.icon}</span></button>})}
               <div className="room-plaque">HOME SWEET HOME</div>
             </div>
             <div className="room-footer"><div><b>{room}</b><small>{items.length} pieces of furniture</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
