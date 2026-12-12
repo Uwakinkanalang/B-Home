@@ -125,3 +125,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
   .character-layout{grid-template-columns:220px minmax(0,1fr)}
   .character-stage{height:190px}
 }
+
+.room-scene-bedroom{background:linear-gradient(180deg,#eee2e7 0%,#f4e9e9 70%,#d7c2bd 70%,#cfb8b1 100%)}
+.room-scene-kitchen{background:linear-gradient(180deg,#e5ece2 0%,#f1eee2 70%,#d4c8ae 70%,#c9bb9e 100%)}
+.room-toolbar button:disabled{opacity:.72;cursor:default}
