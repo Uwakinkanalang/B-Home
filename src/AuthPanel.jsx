@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {authClient} from './auth-client';
-import {LogIn,LogOut,UserRound,X,Cloud,CloudCheck} from 'lucide-react';
+import {LogIn,LogOut,UserRound,X,Cloud} from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_BHOME_API_URL || 'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 
@@ -60,7 +60,7 @@ export default function AuthPanel(){
   }
   return <div className="auth-area">
     {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in</button>}
-    {session?.user&&<span className="cloud-status" title="Your game progress is still stored locally until cloud save sync is completed.">{cloudStatus.includes('connected')?<CloudCheck size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
+    {session?.user&&<span className="cloud-status" title="Your game progress is still stored locally until cloud save sync is completed.">{cloudStatus.includes('connected')?<Cloud size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
     {open&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-dialog" onClick={e=>e.stopPropagation()}>
       <button className="auth-close" onClick={()=>setOpen(false)}><X size={17}/></button>
       <div className="auth-emoji">🏡</div><h2>{mode==='signup'?'Create your home account':'Welcome back!'}</h2><p>Save your home and garden across devices.</p>
