@@ -1,7 +1,7 @@
 import { Pool, neonConfig } from "@neondatabase/serverless";
-
-neonConfig.webSocketConstructor = WebSocket;
 import { createRemoteJWKSet, jwtVerify } from "jose";
+
+if (typeof WebSocket !== "undefined") neonConfig.webSocketConstructor = WebSocket;
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
