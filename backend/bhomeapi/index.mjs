@@ -339,48 +339,48 @@ export default {
       }
       if (!botResponse.ok || botData.success!==true || !Number.isSafeInteger(Number(botData.wallet))) {
         if (botResponse.status>=400 && botResponse.status<500 && botResponse.status!==429) {
-          const client=await pool.connect();
+          const finalClient=await pool.connect();
           try {
-            await client.query("BEGIN");
-            const locked=await client.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[transaction.request_id]);
+            await finalClient.query("BEGIN");
+            const locked=await finalClient.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[transaction.request_id]);
             if (locked.rows[0]?.status==="pending") {
-              if (transaction.action==="sell_crop") await client.query("UPDATE player_crops SET quantity=quantity+1 WHERE player_id=$1 AND crop_key=$2",[transaction.player_id,transaction.item_key]);
-              if (transaction.action==="sell_product") await client.query("UPDATE player_products SET quantity=quantity+1 WHERE player_id=$1 AND product_key=$2",[transaction.player_id,transaction.item_key]);
-              await client.query("UPDATE bhome_wallet_action_ledger SET status='rejected',updated_at=now() WHERE request_id=$1",[transaction.request_id]);
+              if (transaction.action==="sell_crop") await finalClient.query("UPDATE player_crops SET quantity=quantity+1 WHERE player_id=$1 AND crop_key=$2",[transaction.player_id,transaction.item_key]);
+              if (transaction.action==="sell_product") await finalClient.query("UPDATE player_products SET quantity=quantity+1 WHERE player_id=$1 AND product_key=$2",[transaction.player_id,transaction.item_key]);
+              await finalClient.query("UPDATE bhome_wallet_action_ledger SET status='rejected',updated_at=now() WHERE request_id=$1",[transaction.request_id]);
             }
-            await client.query("COMMIT");
-          } catch (error) { await client.query("ROLLBACK"); console.error("wallet_action_reject_recovery_failed",error?.message); }
-          finally { client.release(); }
+            await finalClient.query("COMMIT");
+          } catch (error) { await finalClient.query("ROLLBACK"); console.error("wallet_action_reject_recovery_failed",error?.message); }
+          finally { finalClient.release(); }
         }
         return json({ error:botData.error||"Barracks wallet transaction was not completed" },botResponse.status>=400?botResponse.status:502,origin);
       }
 
-      const client=await pool.connect();
+      const finalClient=await pool.connect();
       try {
-        await client.query("BEGIN");
-        const locked=await client.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[transaction.request_id]);
+        await finalClient.query("BEGIN");
+        const locked=await finalClient.query("SELECT * FROM bhome_wallet_action_ledger WHERE request_id=$1 FOR UPDATE",[transaction.request_id]);
         const saved=locked.rows[0];
         if (!saved) throw new Error("Wallet transaction ledger entry disappeared");
         if (saved.status==="pending") {
           if (saved.action==="buy_seed") {
-            await client.query("INSERT INTO player_seeds (player_id,crop_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,crop_key) DO UPDATE SET quantity=player_seeds.quantity+1",[saved.player_id,saved.item_key]);
+            await finalClient.query("INSERT INTO player_seeds (player_id,crop_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,crop_key) DO UPDATE SET quantity=player_seeds.quantity+1",[saved.player_id,saved.item_key]);
           } else if (saved.action==="buy_furniture") {
-            await client.query("INSERT INTO player_furniture (player_id,item_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,item_key) DO UPDATE SET quantity=player_furniture.quantity+1",[saved.player_id,saved.item_key]);
+            await finalClient.query("INSERT INTO player_furniture (player_id,item_key,quantity) VALUES ($1,$2,1) ON CONFLICT (player_id,item_key) DO UPDATE SET quantity=player_furniture.quantity+1",[saved.player_id,saved.item_key]);
           } else if (saved.action==="buy_look") {
-            await client.query("INSERT INTO player_wardrobe (player_id,item_key) VALUES ($1,$2) ON CONFLICT (player_id,item_key) DO NOTHING",[saved.player_id,saved.item_key]);
+            await finalClient.query("INSERT INTO player_wardrobe (player_id,item_key) VALUES ($1,$2) ON CONFLICT (player_id,item_key) DO NOTHING",[saved.player_id,saved.item_key]);
           }
-          await client.query("UPDATE bhome_wallet_action_ledger SET status='completed',wallet_after=$2,updated_at=now() WHERE request_id=$1",[saved.request_id,Number(botData.wallet)]);
+          await finalClient.query("UPDATE bhome_wallet_action_ledger SET status='completed',wallet_after=$2,updated_at=now() WHERE request_id=$1",[saved.request_id,Number(botData.wallet)]);
         }
-        const playerResult=await client.query("SELECT id,display_name,discord_user_id FROM players WHERE id=$1",[saved.player_id]);
+        const playerResult=await finalClient.query("SELECT id,display_name,discord_user_id FROM players WHERE id=$1",[saved.player_id]);
         const state=await readState(client,playerResult.rows[0]);
         state.wallet={bcash_balance:Number(botData.wallet),source:"barracks_bot",last_synced_at:new Date().toISOString()};
-        await client.query("COMMIT");
+        await finalClient.query("COMMIT");
         return json({ ok:true,duplicate:saved.status==="completed",wallet:Number(botData.wallet),state },200,origin);
       } catch (error) {
-        await client.query("ROLLBACK");
+        await finalClient.query("ROLLBACK");
         console.error("wallet_action_finalize_failed",error?.message);
         return json({ error:"Wallet transaction succeeded but B-Home inventory sync is pending. Retry the same action." },503,origin);
-      } finally { client.release(); }
+      } finally { finalClient.release(); }
     }
 
     if (url.pathname === "/api/wallet" && request.method === "GET") {
