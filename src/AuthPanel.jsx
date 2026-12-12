@@ -1,6 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {authClient} from './auth-client';
-import {LogIn,LogOut,UserRound,X} from 'lucide-react';
+import {LogIn,LogOut,UserRound,X,Cloud,CloudCheck} from 'lucide-react';
+
+const API_URL = import.meta.env.VITE_BHOME_API_URL || 'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 
 export default function AuthPanel(){
   const [session,setSession]=useState(null);
@@ -11,7 +13,31 @@ export default function AuthPanel(){
   const [displayName,setDisplayName]=useState('');
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
-  useEffect(()=>{authClient.getSession().then(({data})=>setSession(data?.user?data:null)).catch(()=>{});},[]);
+  const [cloudStatus,setCloudStatus]=useState('Checking cloud profile…');
+
+  async function connectCloud(){
+    try{
+      const tokenResult=await authClient.token();
+      const token=tokenResult.data?.token;
+      if(!token) throw new Error('No access token');
+      const response=await fetch(API_URL+'/api/state',{headers:{Authorization:'Bearer '+token}});
+      if(!response.ok) throw new Error(response.status===401?'Session expired':'Cloud profile unavailable');
+      const state=await response.json();
+      setCloudStatus('Cloud profile connected · '+state.player.display_name);
+    }catch{
+      setCloudStatus('Signed in · cloud profile not connected');
+    }
+  }
+
+  useEffect(()=>{
+    authClient.getSession().then(async({data})=>{
+      const current=data?.user?data:null;
+      setSession(current);
+      if(current) await connectCloud();
+      else setCloudStatus('Cloud profile not connected');
+    }).catch(()=>setCloudStatus('Cloud profile not connected'));
+  },[]);
+
   async function submit(e){
     e.preventDefault();setBusy(true);setMessage('');
     try{
@@ -19,13 +45,22 @@ export default function AuthPanel(){
         ? await authClient.signUp.email({email,password,name:displayName||email.split('@')[0]})
         : await authClient.signIn.email({email,password});
       if(result.error) throw new Error(result.error.message||'Unable to authenticate');
-      const current=await authClient.getSession();setSession(current.data?.user?current.data:null);setOpen(false);setPassword('');
+      const current=await authClient.getSession();
+      const next=current.data?.user?current.data:null;
+      setSession(next);
+      if(next) await connectCloud();
+      setOpen(false);setPassword('');
     }catch(err){setMessage(err.message||'Something went wrong.');}
     finally{setBusy(false);}
   }
-  async function logout(){await authClient.signOut();setSession(null);}
+  async function logout(){
+    await authClient.signOut();
+    setSession(null);
+    setCloudStatus('Cloud profile not connected');
+  }
   return <div className="auth-area">
     {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in</button>}
+    {session?.user&&<span className="cloud-status" title="Your game progress is still stored locally until cloud save sync is completed.">{cloudStatus.includes('connected')?<CloudCheck size={13}/>:<Cloud size={13}/>} {cloudStatus}</span>}
     {open&&<div className="auth-backdrop" onClick={()=>setOpen(false)}><div className="auth-dialog" onClick={e=>e.stopPropagation()}>
       <button className="auth-close" onClick={()=>setOpen(false)}><X size={17}/></button>
       <div className="auth-emoji">🏡</div><h2>{mode==='signup'?'Create your home account':'Welcome back!'}</h2><p>Save your home and garden across devices.</p>
