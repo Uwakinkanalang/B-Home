@@ -479,14 +479,34 @@ export default {
         if (raw.length > 32000) return json({ error: "Layout is too large" }, 413, origin);
         body = JSON.parse(raw);
       } catch { return json({ error: "Invalid JSON body" }, 400, origin); }
-      const placements = body?.placements;
       const room = body?.activeRoom;
       const appearance = body?.character;
-      if (!Array.isArray(placements) || placements.length > 100 ||
-          !["Living Room","Bedroom","Kitchen"].includes(room) ||
-          !appearance || typeof appearance !== "object" || Array.isArray(appearance)) {
+      const roomNames = ["Living Room","Bedroom","Kitchen"];
+      const sourceRooms = body?.rooms && typeof body.rooms === "object" && !Array.isArray(body.rooms)
+        ? body.rooms : { [room]: body?.placements };
+      if (!roomNames.includes(room) || !sourceRooms || typeof sourceRooms !== "object" ||
+          !appearance || typeof appearance !== "object" || Array.isArray(appearance) ||
+          Object.keys(sourceRooms).some(name => !roomNames.includes(name))) {
         return json({ error: "Invalid home layout or character" }, 400, origin);
       }
+      const cleanRooms = {};
+      for (const roomName of roomNames) {
+        const list = sourceRooms[roomName] ?? [];
+        if (!Array.isArray(list) || list.length > 100) {
+          return json({ error: "Invalid room furniture list" }, 400, origin);
+        }
+        cleanRooms[roomName] = [];
+        for (const item of list) {
+          if (!item || typeof item.item !== "string" ||
+              !Number.isFinite(item.x) || item.x < 0 || item.x > 100 ||
+              !Number.isFinite(item.y) || item.y < 0 || item.y > 100 ||
+              !Number.isInteger(item.rotation) || item.rotation < 0 || item.rotation > 359) {
+            return json({ error: "Invalid furniture placement" }, 400, origin);
+          }
+          cleanRooms[roomName].push({ item:item.item,x:item.x,y:item.y,rotation:item.rotation });
+        }
+      }
+      const clean = Object.values(cleanRooms).flat();
       const appearanceKeys = {
         hair_key: appearance.hair_key ?? null,
         outfit_key: appearance.outfit_key ?? null,
@@ -521,14 +541,17 @@ export default {
             return json({ error: "You can only place furniture in your owned collection" }, 403, origin);
           }
         }
-        await client.query("DELETE FROM furniture_placements WHERE player_id=$1 AND room_key=$2", [player.id,room]);
-        for (let index=0; index<clean.length; index++) {
-          const item = clean[index];
-          await client.query(
-            `INSERT INTO furniture_placements (player_id,item_key,room_key,x,y,rotation,z_index)
-             VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-            [player.id,item.item,room,item.x,item.y,item.rotation,index]
-          );
+        await client.query("DELETE FROM furniture_placements WHERE player_id=$1", [player.id]);
+        for (const roomName of Object.keys(cleanRooms)) {
+          const roomItems=cleanRooms[roomName];
+          for (let index=0; index<roomItems.length; index++) {
+            const item=roomItems[index];
+            await client.query(
+              `INSERT INTO furniture_placements (player_id,item_key,room_key,x,y,rotation,z_index)
+               VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+              [player.id,item.item,roomName,item.x,item.y,item.rotation,index]
+            );
+          }
         }
         const placedCounts = await client.query(
           `SELECT fp.item_key,count(*)::int AS placed_quantity,COALESCE(pf.quantity,0)::int AS owned_quantity
