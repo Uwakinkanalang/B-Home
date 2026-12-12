@@ -281,8 +281,8 @@ function App(){
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
-          <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button onClick={()=>notify('Room expansion coming soon!')}><Maximize2 size={15}/> Expand</button></div>
-            <div className="room-scene"><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
+          <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
+            <div className={'room-scene '+(room==='Bedroom'?'room-scene-bedroom':room==='Kitchen'?'room-scene-kitchen':'room-scene-living')}><div className="window"><div/><div/></div><div className="wall-art">🌼</div><div className="floor-board"/>
               {items.map(i=>{const c=itemInfo(i.item);return <button key={i.uid} className={'placed-item '+(selected===i.uid?'chosen':'')} style={{left:i.x+'%',top:i.y+'%',transform:'translate(-50%,-50%) rotate('+i.rotation+'deg)'}} onClick={()=>setSelected(i.uid)} title={c.name}><span>{c.icon}</span></button>})}
               <div className="room-plaque">HOME SWEET HOME</div>
             </div>
