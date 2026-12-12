@@ -3,8 +3,8 @@
 B-Home is a standalone, mobile-friendly home-design, farming, kitchen, and character-life game. It has its own GitHub repository and Neon backend; it does not run inside Barracks Arcade or the Barracks Bot website.
 
 ## Game features
-- Cozy home editor with furniture placement, movement, rotation, and room selection
-- Furniture shop and owned-furniture collection
+- Cozy three-room editor (Living Room, Bedroom, Kitchen) with touch/drag placement, precise movement, rotation, and independent cloud-saved layouts
+- Furniture shop with living, bedroom, kitchen, and decor collections; owned items are checked against server inventory before placement
 - Garden plots, seed purchases, server-timed planting, and harvesting
 - Kitchen recipes with persistent, server-timed processing jobs
 - Crop and finished-product sales
