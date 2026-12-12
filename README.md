@@ -16,6 +16,9 @@ A cozy, mobile-friendly home design, farming, and character-life game.
 - Dedicated Neon project: **B-Home** (AWS Singapore)
 - PostgreSQL schema for players, homes, furniture, placements, crops, plots, seeds, processed goods, recipes, bCash reconciliation, character cosmetics, and player wardrobe
 - Neon Managed Auth provisioned; email/password UI is present
+- Authenticated Neon Function API deployed at `https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech`
+- `/health` checks API/database availability; authenticated `GET /api/state` provisions and reads the signed-in player's cloud profile, wallet record, home, inventory, garden, products, and wardrobe
+- API verifies Managed Auth JWTs against Neon's injected JWKS and scopes reads to the authenticated user
 
 ## Run locally
 ```bash
@@ -27,8 +30,8 @@ npm run dev
 This is still a prototype, not a live multiplayer release:
 - Browser-local saves restore on refresh and stay on the same browser/device; they are not cloud saves.
 - The displayed bCash is test balance only. It is not connected to Barracks Bot and must not be treated as real currency.
-- Neon tables are created, but the game screens are not yet wired to authenticated server-side database APIs.
-- Discord login needs a Discord application's OAuth client ID and client secret, plus the Discord provider configuration in Neon Auth.
+- The authenticated cloud profile/state endpoint is live, but gameplay mutations and full cloud-save synchronization are not yet wired to the game screens.
+- Discord login still needs a Discord application's OAuth client ID and client secret, plus the Discord provider configuration in Neon Auth.
 - Deployment is blocked because the connected Railway workspace has reached its free-plan resource provisioning limit.
 
 ## Economy and security rules
