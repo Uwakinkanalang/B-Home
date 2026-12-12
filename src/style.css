@@ -320,3 +320,18 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 @media(max-width:760px){.house3d-interaction{top:84px;max-width:82%;font-size:11px}}
 .house3d-top small{line-height:1.4}
 @media(max-width:760px){.house3d-help{max-width:155px}.house3d-top span{font-size:10px}}
+
+
+.inventory-farm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 28px}
+.inventory-stock-card{background:#fffdf9;border:1px solid #eee7dc;border-radius:15px;padding:15px;min-width:0}
+.inventory-stock-card h3{font:700 15px 'Playfair Display';margin:0 0 9px}
+.inventory-stock-row{display:flex;align-items:center;gap:7px;padding:9px 0;border-top:1px solid #f0ebe3;font-size:10px;min-width:0}
+.inventory-stock-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.inventory-stock-row b{color:#87986f;white-space:nowrap}
+.inventory-stock-row button{border:0;border-radius:7px;background:#edf2e7;color:#6e825f;padding:7px 8px;font:600 9px 'DM Sans';white-space:nowrap;cursor:pointer}
+.inventory-stock-row button:disabled{opacity:.35;cursor:default}
+.inventory-section-heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 12px}
+.inventory-section-heading h3{font:700 18px 'Playfair Display';margin:4px 0 0}
+.inventory-section-heading>span{font-size:10px;color:#8a9877}
+@media(max-width:900px){.inventory-farm-grid{grid-template-columns:1fr 1fr}.inventory-stock-card:last-child{grid-column:1/-1}}
+@media(max-width:700px){.inventory-farm-grid{grid-template-columns:1fr}.inventory-stock-card:last-child{grid-column:auto}.inventory-stock-card{padding:13px}.inventory-stock-row{font-size:10px}}
