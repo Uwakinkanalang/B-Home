@@ -71,3 +71,6 @@ npm run build:api
 - Server-calculated Garden XP: planting grants 2 XP and harvesting grants 10 XP; garden level is persisted in PostgreSQL.
 - Garden expansion purchases unlock four additional plots at a time, with escalating server-priced bCash costs and a 44-plot maximum.
 - Strawberry seeds unlock at Garden Level 2; both seed purchases and planting are checked against the server-side unlock level.
+
+- Crop progression now unlocks strawberry at Garden Level 2, sweet corn at Level 3, blueberry at Level 4, and pumpkin at Level 5.
+- Kitchen recipes inherit the unlock level of their ingredient crop; the API validates recipe access as well as the frontend.
