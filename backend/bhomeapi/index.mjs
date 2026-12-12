@@ -669,7 +669,7 @@ export default {
         await client.query("BEGIN");
         const player = await loadOrCreatePlayer(client, authUserId);
         const recipeResult = await client.query(
-          "SELECT recipe_key,input_crop_key,input_quantity,output_key,output_quantity,processing_seconds,active FROM processing_recipes WHERE recipe_key=$1",
+          "SELECT r.recipe_key,r.input_crop_key,r.input_quantity,r.output_key,r.output_quantity,r.processing_seconds,r.active,c.unlock_level FROM processing_recipes r JOIN crop_catalog c ON c.crop_key=r.input_crop_key WHERE r.recipe_key=$1",
           [recipeKey]
         );
         if (!recipeResult.rows.length || !recipeResult.rows[0].active) {
@@ -677,6 +677,11 @@ export default {
           return json({ error: "Recipe unavailable" }, 404, origin);
         }
         const recipe = recipeResult.rows[0];
+        const gardenResult=await client.query("SELECT garden_level FROM homes WHERE player_id=$1",[player.id]);
+        if (Number(gardenResult.rows[0]?.garden_level||1)<Number(recipe.unlock_level||1)) {
+          await client.query("ROLLBACK");
+          return json({ error:"Reach Garden Level "+recipe.unlock_level+" to unlock this recipe" },409,origin);
+        }
         const jobResult = await client.query(
           "SELECT ready_at FROM player_processing_jobs WHERE player_id=$1 AND recipe_key=$2 FOR UPDATE",
           [player.id,recipeKey]
