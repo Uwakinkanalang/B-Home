@@ -15,7 +15,11 @@ const catalog = [
   { id:'bed', name:'Cloud Bed', price:2400, icon:'🛏️', category:'Bedroom' },
   { id:'rug', name:'Soft Round Rug', price:600, icon:'🟤', category:'Decor' },
   { id:'bookshelf', name:'Little Bookshelf', price:1200, icon:'📚', category:'Bedroom' },
-  { id:'flower', name:'Flower Vase', price:350, icon:'💐', category:'Decor' }
+  { id:'flower', name:'Flower Vase', price:350, icon:'💐', category:'Decor' },
+  { id:'armchair', name:'Comfy Armchair', price:1350, icon:'🪑', category:'Living' },
+  { id:'mirror', name:'Vintage Mirror', price:950, icon:'🪞', category:'Decor' },
+  { id:'wall-clock', name:'Little Wall Clock', price:550, icon:'🕰️', category:'Decor' },
+  { id:'dresser', name:'Wooden Dresser', price:1700, icon:'🗄️', category:'Bedroom' }
 ];
 const crops = [
   { id:'carrot', name:'Carrot', seed:40, sell:110, time:'Ready in 20 sec', icon:'🥕' },
