@@ -316,5 +316,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 
 /* Direct 3D furnishing controls */
 .house3d-help{max-width:260px;line-height:1.45;box-shadow:0 3px 14px #4e493e16}
+.house3d-interaction{left:50%;top:68px;transform:translateX(-50%);max-width:min(420px,78%);padding:10px 15px;border:1px solid #ffffffc9;border-radius:13px;background:#fffaf0ed;box-shadow:0 5px 22px #51483d24;font-size:12px;font-weight:750;text-align:center;backdrop-filter:blur(8px)}
+@media(max-width:760px){.house3d-interaction{top:84px;max-width:82%;font-size:11px}}
 .house3d-top small{line-height:1.4}
 @media(max-width:760px){.house3d-help{max-width:155px}.house3d-top span{font-size:10px}}
