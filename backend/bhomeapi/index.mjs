@@ -97,7 +97,7 @@ async function getBarracksWallet(discordUserId) {
   const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\/$/, "");
   const secret = process.env.BHOME_API_SECRET || "";
   if (!base || !secret) throw new Error("Barracks wallet bridge is not configured");
-  const response = await fetch(base + "/internal/marketplace/balance/" + encodeURIComponent(discordUserId), {
+  const response = await fetch(base + "/internal/bhome/wallet/balance/" + encodeURIComponent(discordUserId), {
     headers: { Authorization: "Bearer " + secret, Accept: "application/json" },
     signal: AbortSignal.timeout(8000),
     cache: "no-store"
