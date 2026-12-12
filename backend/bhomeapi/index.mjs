@@ -516,16 +516,6 @@ export default {
       if (Object.values(appearanceKeys).some(value => value !== null && (typeof value !== "string" || value.length > 80))) {
         return json({ error: "Invalid character selection" }, 400, origin);
       }
-      const clean = [];
-      for (const item of placements) {
-        if (!item || typeof item.item !== "string" ||
-            !Number.isFinite(item.x) || item.x < 0 || item.x > 100 ||
-            !Number.isFinite(item.y) || item.y < 0 || item.y > 100 ||
-            !Number.isInteger(item.rotation) || item.rotation < 0 || item.rotation > 359) {
-          return json({ error: "Invalid furniture placement" }, 400, origin);
-        }
-        clean.push({ item: item.item, x: item.x, y: item.y, rotation: item.rotation });
-      }
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
