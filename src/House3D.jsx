@@ -58,7 +58,7 @@ function makeRoomLabel(text,x,z,group){
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);group.add(mesh);
 }
 export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,character}){
- const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});
+ const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});const furnitureTargets=useRef([]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0xdce9e8);scene.fog=new THREE.Fog(0xdce9e8,18,34);
@@ -116,7 +116,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const pet=new THREE.Group();scene.add(pet);const petBody=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),material(0xf0e3ce));petBody.scale.set(1.2,.82,.9);petBody.position.y=.35;pet.add(petBody);const petHead=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),material(0xf5eadb));petHead.position.set(0,.55,.12);pet.add(petHead);
   for(const x of [-.1,.1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,10),material(0xb78c78));ear.position.set(x,.76,.12);pet.add(ear);}
   const accessoryGroup=new THREE.Group();accessoryGroup.userData.accessoryGroup=true;avatar.add(accessoryGroup);avatar.position.set(-3,0,3.5);
-  const keys={};const onDown=e=>{keys[e.key.toLowerCase()]=true;};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
+  const keys={};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){const avatar=api.current?.avatar;let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)onSelect?.(nearest.uid);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
   window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
   let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0;
   const pointerDown=e=>{if(e.target.closest('.house-hud'))return;dragging=true;lastX=e.clientX;lastY=e.clientY;};
@@ -164,12 +164,12 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
  useEffect(()=>{
   const layer=api.current?.furnitureLayer;if(!layer)return;
   while(layer.children.length){const child=layer.children.pop();child.traverse?.(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
-  const layouts=roomLayouts||{'Living Room':items};
+  const layouts=roomLayouts||{'Living Room':items};furnitureTargets.current=[];
   for(const [roomName,list] of Object.entries(layouts)){
    const center=ROOM_CENTERS[roomName]||ROOM_CENTERS['Living Room'];
    list.forEach(it=>{
     const px=center[0]+(Number(it.x||50)-50)*.045,pz=center[1]+(Number(it.y||60)-60)*.045;
-    addFurniture(layer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);
+    addFurniture(layer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);if(roomName===room)furnitureTargets.current.push({uid:it.uid,x:px,z:pz});
     if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);layer.add(ring);}
     if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;layer.add(hit);}
    });
@@ -179,8 +179,8 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
  const stopJoy=()=>{joy.current={x:0,z:0};};
  return <div className="house3d-wrap">
   <div className="house3d-stage" ref={mount}/>
-  <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · drag to look · scroll to zoom</small></div>
+  <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · E near furniture · drag to look</small></div>
   <div className="house-hud house3d-controls"><div className="house3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setJoy(e);}} onPointerMove={e=>{if(e.buttons)setJoy(e);}} onPointerUp={stopJoy} onPointerCancel={stopJoy}><span>✥</span></div><div className="house3d-hint">MOVE</div></div>
-  <div className="house-hud house3d-help">Explore all three rooms · tap furniture to select</div>
+  <div className="house-hud house3d-help">Walk up to furniture and press E, or tap it to select</div>
  </div>;
 }
