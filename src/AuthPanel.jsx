@@ -25,7 +25,7 @@ export default function AuthPanel(){
       const state=await response.json();
       setCloudStatus('Cloud profile connected · '+state.player.display_name);
     }catch{
-      setCloudStatus('Signed in · cloud profile not connected');
+      setCloudStatus('Signed in · cloud save setup in progress');
     }
   }
 
@@ -34,8 +34,8 @@ export default function AuthPanel(){
       const current=data?.user?data:null;
       setSession(current);
       if(current) await connectCloud();
-      else setCloudStatus('Cloud profile not connected');
-    }).catch(()=>setCloudStatus('Cloud profile not connected'));
+      else setCloudStatus('Cloud save setup in progress');
+    }).catch(()=>setCloudStatus('Cloud save setup in progress'));
   },[]);
 
   async function submit(e){
@@ -56,7 +56,7 @@ export default function AuthPanel(){
   async function logout(){
     await authClient.signOut();
     setSession(null);
-    setCloudStatus('Cloud profile not connected');
+    setCloudStatus('Cloud save setup in progress');
   }
   return <div className="auth-area">
     {session?.user?<button className="auth-trigger signed-in" onClick={logout}><UserRound size={15}/>{session.user.name||'Homeowner'}<LogOut size={14}/></button>:<button className="auth-trigger" onClick={()=>setOpen(true)}><LogIn size={15}/> Sign in</button>}
