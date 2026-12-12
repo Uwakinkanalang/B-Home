@@ -12,7 +12,7 @@ function randomToken(bytes=32){
 function base64Url(bytes){
   let binary='';
   bytes.forEach(value=>binary+=String.fromCharCode(value));
-  return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');
+  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
 export default function AuthPanel({onCloudState}){
