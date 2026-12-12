@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "build:api": "esbuild backend/bhomeapi/index.mjs --bundle --platform=node --format=esm --packages=bundle --external:pg-native --external:pg-cloudflare --outfile=dist/bhomeapi.mjs"
+    "build:api": "esbuild backend/bhomeapi/index.mjs --bundle --platform=node --format=esm --packages=bundle --external:pg-native --external:pg-cloudflare --outfile=dist/index.mjs && cd dist && zip -j bhomeapi.zip index.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
