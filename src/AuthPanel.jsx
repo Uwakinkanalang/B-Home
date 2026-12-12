@@ -4,7 +4,7 @@ import {LogIn,LogOut,UserRound,X,Cloud} from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_BHOME_API_URL || 'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 
-export default function AuthPanel(){
+export default function AuthPanel({onCloudState}){
   const [session,setSession]=useState(null);
   const [open,setOpen]=useState(false);
   const [mode,setMode]=useState('signin');
@@ -23,9 +23,11 @@ export default function AuthPanel(){
       const response=await fetch(API_URL+'/api/state',{headers:{Authorization:'Bearer '+token}});
       if(!response.ok) throw new Error(response.status===401?'Session expired':'Cloud profile unavailable');
       const state=await response.json();
-      setCloudStatus('Account connected · '+state.player.display_name+' · cloud save pending');
+      onCloudState?.(state);
+      setCloudStatus('Account connected · '+state.player.display_name+' · home layout sync active');
     }catch{
-      setCloudStatus('Signed in · cloud save pending');
+      onCloudState?.(null);
+      setCloudStatus('Signed in · cloud save unavailable');
     }
   }
 
@@ -56,6 +58,7 @@ export default function AuthPanel(){
   async function logout(){
     await authClient.signOut();
     setSession(null);
+    onCloudState?.(null);
     setCloudStatus('Cloud save setup in progress');
   }
   return <div className="auth-area">
