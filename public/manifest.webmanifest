@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "B-Home — Your Little Dream Home",
+  "short_name": "B-Home",
+  "description": "Design your dream home, grow a garden, and make a cozy little world.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5eee3",
+  "theme_color": "#f5eee3",
+  "icons": [
+    { "src": "/bhome-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
