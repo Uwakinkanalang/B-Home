@@ -75,6 +75,8 @@ function App(){
     if(!state){setCloudReady(false);setCloudSaveStatus('');return;}
     setItems((state.placements||[]).map((p,index)=>({uid:index+1,item:p.item_key,x:Number(p.x),y:Number(p.y),rotation:Number(p.rotation)})));
     setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
+    setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
+    if(state.character)setCharacter({hair:state.character.hair_key||'hair-brown',outfit:state.character.outfit_key||'outfit-basic',accessory:state.character.accessory_key||null,companion:state.character.companion_key||null});
     if(state.home?.active_room)setRoom(state.home.active_room);
     setCloudReady(true);
     setCloudSaveStatus('Cloud home loaded');
@@ -87,13 +89,13 @@ function App(){
         const tokenResult=await authClient.token();
         const token=tokenResult.data?.token;
         if(!token)throw new Error('No session token');
-        const response=await fetch(BHOME_API_URL+'/api/home/layout',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({activeRoom:room,placements:items.map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation}))})});
+        const response=await fetch(BHOME_API_URL+'/api/home/layout',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({activeRoom:room,placements:items.map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation})),character:{hair_key:character.hair,outfit_key:character.outfit,accessory_key:character.accessory,companion_key:character.companion}})});
         if(!response.ok)throw new Error('Cloud save failed');
         if(!cancelled)setCloudSaveStatus('Home saved to cloud');
       }catch{if(!cancelled)setCloudSaveStatus('Cloud save retry needed');}
     },650);
     return ()=>{cancelled=true;clearTimeout(timer);};
-  },[cloudReady,items,room]);
+  },[cloudReady,items,room,character]);
   useEffect(()=>{localStorage.setItem('bhome.cash',String(cash));},[cash]);
   useEffect(()=>{localStorage.setItem('bhome.items',JSON.stringify(items));},[items]);
   useEffect(()=>{localStorage.setItem('bhome.owned',JSON.stringify(owned));},[owned]);
@@ -181,7 +183,7 @@ function App(){
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel onCloudState={acceptCloudState}/><div className="wallet"><span>🪙</span><div><small>DEMO BALANCE · NOT SYNCED</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="bCash will connect to Barracks Bot after secure wallet integration" onClick={()=>notify('bCash top-ups are disabled until Barracks Bot integration is ready.')}><Plus size={17}/></button></div></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><AuthPanel onCloudState={acceptCloudState}/>{cloudSaveStatus&&<span className="cloud-status">{cloudSaveStatus}</span>}<div className="wallet"><span>🪙</span><div><small>DEMO BALANCE · NOT SYNCED</small><b>₱{cash.toLocaleString()} <i>bCash</i></b></div><button title="bCash will connect to Barracks Bot after secure wallet integration" onClick={()=>notify('bCash top-ups are disabled until Barracks Bot integration is ready.')}><Plus size={17}/></button></div></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
