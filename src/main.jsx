@@ -393,7 +393,7 @@ function App(){
           </div>
         </div>
       </section>}
-      {tab==='inventory'&&<section className="content"><div className="welcome-row"><div><h2>All your lovely things <span>🧸</span></h2><p>Your furniture collection, ready whenever you want a little change.</p></div></div><div className="inventory-grid">{owned.map(id=>{const c=itemInfo(id);return <div className="inventory-item"><span>{c.icon}</span><div><b>{c.name}</b><small>{items.some(i=>i.item===id)?'Placed in your home':'In your collection'}</small></div><button onClick={()=>{place(id);setTab('home')}} disabled={items.some(i=>i.item===id)}>Place</button></div>})}</div></section>}
+      {tab==='inventory'&&<section className="content"><div className="welcome-row"><div><h2>All your lovely things <span>🧸</span></h2><p>Your furniture collection, ready whenever you want a little change.</p></div></div><div className="inventory-grid">{owned.map(id=>{const c=itemInfo(id);return <div className="inventory-item"><FurnitureModel item={id}/><div><b>{c.name}</b><small>{items.some(i=>i.item===id)?'Placed in your home':'In your collection'}</small></div><button onClick={()=>{place(id);setTab('home')}} disabled={items.some(i=>i.item===id)}>Place</button></div>})}</div></section>}
     </main>
     {toast&&<div className="toast">{toast}</div>}
   </div>
