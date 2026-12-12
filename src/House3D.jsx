@@ -123,7 +123,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,5,10),shirt);torso.position.y=1.0;avatar.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.25,18,14),skin);head.position.y=1.58;avatar.add(head);
   const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.265,18,12,0,Math.PI*2,0,Math.PI*.56),hair);hairCap.position.y=1.68;avatar.add(hairCap);
-  const fringe=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),hair);fringe.scale.set(1,.55,.72);fringe.position.set(0,1.66,.19);avatar.add(fringe);
+  const fringe=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),hair);fringe.scale.set(1,.55,.72);fringe.position.set(0,1.66,.19);avatar.add(fringe);const sideHair=[];for(const x of [-1,1]){const lock=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),hair);lock.scale.set(.72,1.45,.72);lock.position.set(x*.205,1.61,.015);avatar.add(lock);sideHair.push(lock);}
   const faceDetails=[];for(const x of [-.09,.09]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.034,12,10),material(0x49382f));eye.position.set(x,1.59,.23);avatar.add(eye);faceDetails.push(eye);const brow=new THREE.Mesh(new THREE.BoxGeometry(.075,.018,.018),material(0x704b36));brow.position.set(x,1.655,.225);avatar.add(brow);faceDetails.push(brow);}const nose=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),skin);nose.position.set(0,1.555,.25);avatar.add(nose);faceDetails.push(nose);const mouth=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),material(0x9b5f58));mouth.scale.set(1,.35,.3);mouth.position.set(0,1.505,.245);avatar.add(mouth);faceDetails.push(mouth);
   const legs=[],arms=[];
   for(const x of [-.13,.13]){
@@ -133,7 +133,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.2,5,10),pants);thigh.position.set(0,-.16,0);hip.add(thigh);
    const knee=new THREE.Group();knee.position.set(0,-.32,0);hip.add(knee);
    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.18,5,10),pants);shin.position.set(0,-.14,0);knee.add(shin);
-   const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.11,.29),shoe);foot.position.set(0,-.28,.09);knee.add(foot);
+   const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.11,.29),shoe);foot.position.set(0,-.28,.09);knee.add(foot);knee.userData.shin=shin;knee.userData.foot=foot;
    hip.userData.knee=knee;legs.push(hip);
   }
   for(const x of [-.34,.34]){
@@ -219,21 +219,21 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
     torso.rotation.x=THREE.MathUtils.damp(torso.rotation.x,sitMotion?(-.18*(1-flight)+.08*flight*(1-landing)):-.045+settle,8,dt);
     head.position.y=THREE.MathUtils.damp(head.position.y,1.87+breath,7,dt);hairCap.position.y=THREE.MathUtils.damp(hairCap.position.y,1.97+breath,7,dt);fringe.position.y=THREE.MathUtils.damp(fringe.position.y,1.95+breath,7,dt);faceDetails.forEach((part,i)=>{const base=[1.88,1.945,1.88,1.945,1.845,1.795][i];part.position.y=THREE.MathUtils.damp(part.position.y,base+breath,7,dt);});
     legs.forEach((leg,i)=>{
-     leg.position.y=THREE.MathUtils.damp(leg.position.y,.76,8,dt);
-     const legTarget=sitMotion?THREE.MathUtils.lerp(-.2,-1.05,sitBlend):-1.05;
-     const kneeTarget=sitMotion?THREE.MathUtils.lerp(.35,1.35,sitBlend):1.35;
+     leg.position.y=THREE.MathUtils.damp(leg.position.y,.76,8,dt);leg.userData.knee.userData.shin.scale.y=THREE.MathUtils.damp(leg.userData.knee.userData.shin.scale.y,1.35,8,dt);leg.userData.knee.userData.foot.position.y=THREE.MathUtils.damp(leg.userData.knee.userData.foot.position.y,-.42,8,dt);
+     const legTarget=sitMotion?THREE.MathUtils.lerp(-.15,-1.48,sitBlend):-1.48;
+     const kneeTarget=sitMotion?THREE.MathUtils.lerp(.2,1.45,sitBlend):1.45;
      leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,legTarget,8,dt);
      leg.rotation.z=THREE.MathUtils.damp(leg.rotation.z,i===0?-.035:.035,7,dt);
      leg.userData.knee.rotation.x=THREE.MathUtils.damp(leg.userData.knee.rotation.x,kneeTarget,8,dt);
     });
     arms.forEach((arm,i)=>{
      arm.position.y=THREE.MathUtils.damp(arm.position.y,1.4,8,dt);
-     const armTarget=sitMotion?(-.72+Math.sin(sitMotion.elapsed*9+i*Math.PI)*.1*(1-landing)):-.58+Math.sin(frame*1.4+i)*.012;
+     const armTarget=sitMotion?(-.9+Math.sin(sitMotion.elapsed*9+i*Math.PI)*.05*(1-landing)):-.58+Math.sin(frame*1.4+i)*.012;
      arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,armTarget,8,dt);
      arm.rotation.z=THREE.MathUtils.damp(arm.rotation.z,sitMotion?(i===0?-.24:.24):(i===0?-.1:.1),7,dt);
-     arm.userData.elbow.rotation.x=THREE.MathUtils.damp(arm.userData.elbow.rotation.x,sitMotion?-.48:-.55,8,dt);
+     arm.userData.elbow.rotation.x=THREE.MathUtils.damp(arm.userData.elbow.rotation.x,sitMotion?-.72:-.55,8,dt);
     });
-   }else if(pose==='sleep'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,.05,5,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,1.42,5,dt);legs.forEach(leg=>{leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,5,dt);leg.userData.knee.rotation.x=THREE.MathUtils.damp(leg.userData.knee.rotation.x,0,5,dt);});arms.forEach(arm=>{arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,.15,5,dt);arm.userData.elbow.rotation.x=THREE.MathUtils.damp(arm.userData.elbow.rotation.x,0,5,dt);});}else if(pose==='cook'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,-1.0+Math.sin(frame*4)*.12,8,dt));}else{avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);torso.position.y=THREE.MathUtils.damp(torso.position.y,1,8,dt);torso.rotation.x=THREE.MathUtils.damp(torso.rotation.x,0,8,dt);head.position.y=THREE.MathUtils.damp(head.position.y,1.58,8,dt);hairCap.position.y=THREE.MathUtils.damp(hairCap.position.y,1.68,8,dt);fringe.position.y=THREE.MathUtils.damp(fringe.position.y,1.66,8,dt);faceDetails.forEach((part,i)=>{const base=[1.59,1.655,1.59,1.655,1.555,1.505][i];part.position.y=THREE.MathUtils.damp(part.position.y,base,8,dt);});legs.forEach(leg=>leg.position.y=THREE.MathUtils.damp(leg.position.y,.68,8,dt));arms.forEach(arm=>arm.position.y=THREE.MathUtils.damp(arm.position.y,1.24,8,dt));legs.forEach(leg=>leg.rotation.z=THREE.MathUtils.damp(leg.rotation.z,0,8,dt));if(pose==='idle')arms.forEach(arm=>{arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,8,dt);arm.rotation.z=THREE.MathUtils.damp(arm.rotation.z,0,8,dt);});}
+   }else if(pose==='sleep'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,.05,5,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,1.42,5,dt);legs.forEach(leg=>{leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,5,dt);leg.userData.knee.rotation.x=THREE.MathUtils.damp(leg.userData.knee.rotation.x,0,5,dt);});arms.forEach(arm=>{arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,.15,5,dt);arm.userData.elbow.rotation.x=THREE.MathUtils.damp(arm.userData.elbow.rotation.x,0,5,dt);});}else if(pose==='cook'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,-1.0+Math.sin(frame*4)*.12,8,dt));}else{avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);torso.position.y=THREE.MathUtils.damp(torso.position.y,1,8,dt);torso.rotation.x=THREE.MathUtils.damp(torso.rotation.x,0,8,dt);head.position.y=THREE.MathUtils.damp(head.position.y,1.58,8,dt);hairCap.position.y=THREE.MathUtils.damp(hairCap.position.y,1.68,8,dt);fringe.position.y=THREE.MathUtils.damp(fringe.position.y,1.66,8,dt);faceDetails.forEach((part,i)=>{const base=[1.59,1.655,1.59,1.655,1.555,1.505][i];part.position.y=THREE.MathUtils.damp(part.position.y,base,8,dt);});legs.forEach(leg=>{leg.position.y=THREE.MathUtils.damp(leg.position.y,.68,8,dt);leg.userData.knee.userData.shin.scale.y=THREE.MathUtils.damp(leg.userData.knee.userData.shin.scale.y,1,8,dt);leg.userData.knee.userData.foot.position.y=THREE.MathUtils.damp(leg.userData.knee.userData.foot.position.y,-.28,8,dt);});arms.forEach(arm=>arm.position.y=THREE.MathUtils.damp(arm.position.y,1.24,8,dt));legs.forEach(leg=>leg.rotation.z=THREE.MathUtils.damp(leg.rotation.z,0,8,dt));if(pose==='idle')arms.forEach(arm=>{arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,8,dt);arm.rotation.z=THREE.MathUtils.damp(arm.rotation.z,0,8,dt);});}
    if(pet.visible){pet.position.lerp(new THREE.Vector3(avatar.position.x-.75,0,avatar.position.z+.5),.06);pet.position.y=Math.abs(Math.sin(frame*4))*.04;pet.rotation.y=avatar.rotation.y;}
    for(const door of doors){const target=door.open?Math.PI*.48:0;door.pivot.rotation.y=THREE.MathUtils.damp(door.pivot.rotation.y,target,5,dt);}
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
