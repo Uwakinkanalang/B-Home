@@ -113,6 +113,9 @@ function App(){
   const [items,setItems] = useState(()=>readSaved('bhome.items',initialItems));
   const [selected,setSelected] = useState(1);
   const [editMode,setEditMode] = useState(false);
+  const [gameFullscreen,setGameFullscreen] = useState(false);
+  const toggleGameFullscreen=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen?.();setGameFullscreen(true);}else{await document.exitFullscreen?.();setGameFullscreen(false);}}catch{setGameFullscreen(v=>!v);}};
+  useEffect(()=>{const sync=()=>setGameFullscreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync);},[]);
   const [owned,setOwned] = useState(()=>readSaved('bhome.owned',['sofa','table','plant','rug']));
   const [seeds,setSeeds] = useState(()=>readSaved('bhome.seeds',{carrot:3,tomato:1,strawberry:0}));
   const [harvest,setHarvest] = useState(()=>readSaved('bhome.harvest',{}));
@@ -370,7 +373,7 @@ function App(){
     notify(look.name+' equipped!');
   };
   const lookEmoji=(id)=>looks.find(x=>x.id===id)?.emoji||'🐣';
-  return <div className="app-shell">
+  return <div className={"app-shell "+(gameFullscreen?"game-fullscreen":"")}>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">🏡</div><div><b>B-HOME</b><small>YOUR LITTLE WORLD</small></div></div>
       <div className="profile"><div className="avatar">🐣</div><div><b>My Home</b><small>Homeowner · Garden Lv. {garden.level}</small></div><span className="online-dot"/></div>
@@ -383,8 +386,8 @@ function App(){
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
-          <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
-            <House3D room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} onPlace={placeIn3D} character={character} editMode={editMode}/>
+          <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><div className="room-toolbar-actions"><button type="button" onClick={toggleGameFullscreen}><Maximize2 size={15}/> Full screen</button><span>3 rooms unlocked</span></div></div>
+            <House3D fullscreen={gameFullscreen} onToggleFullscreen={toggleGameFullscreen} room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} onPlace={placeIn3D} character={character} editMode={editMode}/>
             <div className="room-footer"><div><b>{room}</b><small>{items.length} furniture · tap floor to walk</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
           <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div><button className={editMode?"wide-soft edit-active":"cream-button"} onClick={()=>setEditMode(v=>!v)}>{editMode?"✓ Editing enabled · Done":"✎ Edit furniture"}</button>
