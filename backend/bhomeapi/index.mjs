@@ -279,8 +279,13 @@ export default {
         } else {
           let delta=0,reason="",catalogItem;
           if (action === "buy_seed") {
-            const result=await client.query("SELECT seed_price_bcash AS price,active FROM crop_catalog WHERE crop_key=$1",[itemKey]);
+            const result=await client.query("SELECT seed_price_bcash AS price,active,unlock_level FROM crop_catalog WHERE crop_key=$1",[itemKey]);
             catalogItem=result.rows[0];
+            const gardenResult=await client.query("SELECT garden_level FROM homes WHERE player_id=$1",[player.id]);
+            if (catalogItem && Number(gardenResult.rows[0]?.garden_level||1)<Number(catalogItem.unlock_level||1)) {
+              await client.query("ROLLBACK");
+              return json({ error:"Reach Garden Level "+catalogItem.unlock_level+" to unlock this seed" },409,origin);
+            }
             reason="seed_purchase";
             delta=-Number(catalogItem?.price);
           } else if (action === "sell_crop") {
@@ -596,12 +601,17 @@ export default {
             return json({ error: "This plot is already growing a crop" }, 409, origin);
           }
           const cropResult = await client.query(
-            "SELECT crop_key,grow_seconds,active FROM crop_catalog WHERE crop_key=$1",
+            "SELECT crop_key,grow_seconds,active,unlock_level FROM crop_catalog WHERE crop_key=$1",
             [cropKey]
           );
           if (!cropResult.rows.length || !cropResult.rows[0].active) {
             await client.query("ROLLBACK");
             return json({ error: "This seed is unavailable" }, 404, origin);
+          }
+          const gardenLevel=await client.query("SELECT garden_level FROM homes WHERE player_id=$1",[player.id]);
+          if (Number(gardenLevel.rows[0]?.garden_level||1)<Number(cropResult.rows[0].unlock_level||1)) {
+            await client.query("ROLLBACK");
+            return json({ error:"Reach Garden Level "+cropResult.rows[0].unlock_level+" to plant this crop" },409,origin);
           }
           const seed = await client.query(
             "UPDATE player_seeds SET quantity=quantity-1 WHERE player_id=$1 AND crop_key=$2 AND quantity>0 RETURNING quantity",
