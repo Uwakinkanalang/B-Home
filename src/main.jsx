@@ -202,6 +202,10 @@ function App(){
       setProducts(Object.fromEntries((state.products||[]).map(x=>[x.product_key,Number(x.quantity)])));
       setOwned((state.furniture||[]).filter(x=>x.quantity>0).map(x=>x.item_key));
       setOwnedLooks((state.wardrobe||[]).map(x=>x.item_key));
+      if(action==='buy_look'){
+        const look=looks.find(x=>x.id===itemKey);
+        if(look)setCharacter(v=>({...v,[look.type==='Hair'?'hair':look.type==='Outfit'?'outfit':look.type==='Companion'?'companion':'accessory']:look.id}));
+      }
       localStorage.removeItem(pendingKey);
       notify(successMessage);
     }catch(error){notify(error.message||'Wallet transaction failed. Retry the same action shortly.');}
