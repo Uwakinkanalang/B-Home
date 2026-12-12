@@ -57,7 +57,7 @@ function makeRoomLabel(text,x,z,group){
  const texture=new THREE.CanvasTexture(canvas);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);group.add(mesh);
 }
-export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,character}){
+export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,onPlace,character}){
  const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});const furnitureTargets=useRef([]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
@@ -118,11 +118,33 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const accessoryGroup=new THREE.Group();accessoryGroup.userData.accessoryGroup=true;avatar.add(accessoryGroup);avatar.position.set(-3,0,3.5);
   const keys={};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){const avatar=api.current?.avatar;let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)onSelect?.(nearest.uid);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
   window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
-  let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0;
-  const pointerDown=e=>{if(e.target.closest('.house-hud'))return;dragging=true;lastX=e.clientX;lastY=e.clientY;};
-  const pointerMove=e=>{if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;};
-  const pointerUp=()=>{dragging=false;};
-  renderer.domElement.addEventListener('pointerdown',pointerDown);window.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
+  let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0,dragFurniture=null;
+  const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),floorPoint=new THREE.Vector3();
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+  const toNdc=e=>{const rect=renderer.domElement.getBoundingClientRect();return new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);};
+  const pointerDown=e=>{
+   if(e.target.closest('.house-hud'))return;
+   raycaster.setFromCamera(toNdc(e),camera);
+   const hit=raycaster.intersectObjects(furnitureLayer.children,true).find(h=>h.object.userData.furniture);
+   if(hit&&hit.object.userData.uid!=null){dragFurniture=hit.object.userData.uid;onSelect?.(dragFurniture);renderer.domElement.setPointerCapture?.(e.pointerId);e.preventDefault();return;}
+   dragging=true;lastX=e.clientX;lastY=e.clientY;
+  };
+  const pointerMove=e=>{
+   if(dragFurniture!==null){
+    raycaster.setFromCamera(toNdc(e),camera);
+    if(raycaster.ray.intersectPlane(floorPlane,floorPoint)){
+     const center=ROOM_CENTERS[room]||ROOM_CENTERS['Living Room'];
+     const minX=room==='Living Room'?-5.5:1.0,maxX=room==='Living Room'?-.6:5.5;
+     const minZ=room==='Kitchen'?-4.5:room==='Bedroom'?.5:-4.5,maxZ=room==='Living Room'?4.5:room==='Bedroom'?4.5:-.5;
+     const px=THREE.MathUtils.clamp(floorPoint.x,minX,maxX),pz=THREE.MathUtils.clamp(floorPoint.z,minZ,maxZ);
+     onPlace?.(dragFurniture,(px-center[0])/.045+50,(pz-center[1])/.045+60);
+    }
+    return;
+   }
+   if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;
+  };
+  const pointerUp=()=>{dragging=false;dragFurniture=null;};
+  renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
   const wheel=e=>{zoom=Math.max(7,Math.min(17,zoom+e.deltaY*.008));};renderer.domElement.addEventListener('wheel',wheel,{passive:true});
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
   const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture);if(hit&&hit.object.userData.uid!=null)onSelect?.(hit.object.userData.uid);};
@@ -142,7 +164,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   };animate();
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
   api.current={avatar,house,furnitureLayer,appearance:{shirt,pants,hair,fringe,pet}};
-  return()=>{active=false;observer.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);renderer.domElement.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.domElement.removeEventListener('wheel',wheel);renderer.domElement.removeEventListener('click',click);renderer.dispose();host.removeChild(renderer.domElement);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
+  return()=>{active=false;observer.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);renderer.domElement.removeEventListener('pointerdown',pointerDown);renderer.domElement.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.domElement.removeEventListener('wheel',wheel);renderer.domElement.removeEventListener('click',click);renderer.dispose();host.removeChild(renderer.domElement);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
  },[]);
  useEffect(()=>{
   const parts=api.current?.appearance;if(!parts)return;
