@@ -94,15 +94,20 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   }
   // Warm lamps, plants, kitchen props and a visible staircase-like porch.
   for(const [x,z] of [[-5,-4],[5,-4],[-5,4],[5,4]]){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.45,16),material(0xb77759));pot.position.set(x,.2,z);house.add(pot);const leaves=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),material(0x6d9960));leaves.position.set(x,.85,z);leaves.scale.y=1.25;house.add(leaves);}
-  // Stylized 3D homeowner.
+  // Stylized 3D homeowner with animated limbs and swappable appearance.
   const avatar=new THREE.Group();scene.add(avatar);
   const skin=material(0xf0c9a6),hair=material(0x704b36),shirt=material(0x8aa67b),pants=material(0x5c7184),shoe=material(0xf4eee2);
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,5,10),shirt);torso.position.y=1.0;avatar.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.25,18,14),skin);head.position.y=1.58;avatar.add(head);
   const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.265,18,12,0,Math.PI*2,0,Math.PI*.56),hair);hairCap.position.y=1.68;avatar.add(hairCap);
-  const legs=[];for(const x of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,4,8),pants);leg.position.set(x,.42,0);avatar.add(leg);legs.push(leg);}
-  for(const x of [-.13,.13]){const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.12,.28),shoe);foot.position.set(x,.12,.07);avatar.add(foot);}
-  avatar.position.set(-3,0,3.5);
+  const fringe=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),hair);fringe.scale.set(1,.55,.72);fringe.position.set(0,1.66,.19);avatar.add(fringe);
+  for(const x of [-.09,.09]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),material(0x49382f));eye.position.set(x,1.59,.23);avatar.add(eye);}
+  const legs=[],arms=[];
+  for(const x of [-.13,.13]){const pivot=new THREE.Group();pivot.position.set(x,.68,0);avatar.add(pivot);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.38,4,8),pants);leg.position.y=-.25;pivot.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.12,.28),shoe);foot.position.set(0,-.52,.07);pivot.add(foot);legs.push(pivot);}
+  for(const x of [-.34,.34]){const pivot=new THREE.Group();pivot.position.set(x,1.24,0);avatar.add(pivot);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.38,4,8),shirt);arm.position.y=-.22;pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),skin);hand.position.y=-.45;pivot.add(hand);arms.push(pivot);}
+  const pet=new THREE.Group();scene.add(pet);const petBody=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),material(0xf0e3ce));petBody.scale.set(1.2,.82,.9);petBody.position.y=.35;pet.add(petBody);const petHead=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),material(0xf5eadb));petHead.position.set(0,.55,.12);pet.add(petHead);
+  for(const x of [-.1,.1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,10),material(0xb78c78));ear.position.set(x,.76,.12);pet.add(ear);}
+  pet.visible=!!character?.companion;avatar.position.set(-3,0,3.5);
   const keys={};const onDown=e=>{keys[e.key.toLowerCase()]=true;};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
   window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
   let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0;
@@ -119,17 +124,25 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.current.x;
    let dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.current.z;
    const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}
-   const moving=len>.08;if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);if(!crossX||Math.abs(nz)<=2.0)avatar.position.x=nx;if(!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95)avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);}
-   else legs.forEach(leg=>leg.rotation.x=0);
+   const moving=len>.08;if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);if(!crossX||Math.abs(nz)<=2.0)avatar.position.x=nx;if(!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95)avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);arms.forEach((arm,i)=>arm.rotation.x=Math.sin(frame*11+i*Math.PI)*.42);torso.position.y=1+Math.abs(Math.sin(frame*11))*.035;}
+   else{legs.forEach(leg=>leg.rotation.x=0);arms.forEach(arm=>arm.rotation.x=0);torso.position.y=1;}
+   pet.visible=!!character?.companion;if(pet.visible){pet.position.lerp(new THREE.Vector3(avatar.position.x-.75,0,avatar.position.z+.5),.06);pet.position.y=Math.abs(Math.sin(frame*4))*.04;pet.rotation.y=avatar.rotation.y;}
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
    const camX=target.x+Math.sin(yaw)*zoom*.55,camZ=target.z+Math.cos(yaw)*zoom*.75;
    camera.position.lerp(new THREE.Vector3(camX,zoom*.72,camZ),.08);camera.lookAt(target.x,0.4,target.z);
    renderer.render(scene,camera);
   };animate();
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
-  api.current={avatar,house,furnitureLayer};
+  api.current={avatar,house,furnitureLayer,appearance:{shirt,pants,hair,fringe,pet}};
   return()=>{active=false;observer.disconnect();window.removeEventListener('keydown',onDown);window.removeEventListener('keyup',onUp);renderer.domElement.removeEventListener('pointerdown',pointerDown);window.removeEventListener('pointermove',pointerMove);window.removeEventListener('pointerup',pointerUp);renderer.domElement.removeEventListener('wheel',wheel);renderer.domElement.removeEventListener('click',click);renderer.dispose();host.removeChild(renderer.domElement);scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
  },[]);
+ useEffect(()=>{
+  const parts=api.current?.appearance;if(!parts)return;
+  const hairColors={'hair-brown':0x704b36,'hair-blonde':0xd9ad55,'hair-pink':0xd98ba8,'hair-curly':0x4b3027,'hair-silver':0xb8bec9};
+  const outfitColors={'outfit-basic':0x8aa67b,'outfit-hoodie':0x8294aa,'outfit-dress':0xc78da2,'outfit-suit':0x39495d,'outfit-raincoat':0xe2b64f,'outfit-overalls':0x597b9b};
+  parts.hair.color.setHex(hairColors[character?.hair]||0x704b36);parts.fringe.material.color.setHex(hairColors[character?.hair]||0x704b36);
+  parts.shirt.color.setHex(outfitColors[character?.outfit]||0x8aa67b);
+ },[character]);
  useEffect(()=>{
   const layer=api.current?.furnitureLayer;if(!layer)return;
   while(layer.children.length){const child=layer.children.pop();child.traverse?.(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
