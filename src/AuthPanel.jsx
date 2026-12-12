@@ -36,7 +36,13 @@ export default function AuthPanel({onCloudState}){
       if(!response.ok) throw new Error(response.status===401?'Session expired':'Cloud profile unavailable');
       const state=await response.json();
       onCloudState?.(state);
-      setCloudStatus('Account connected · '+state.player.display_name+' · home and garden sync active');
+      if(state.player?.discord_user_id&&state.wallet?.bcash_balance!=null){
+        setCloudStatus('Barracks linked · ₱'+Number(state.wallet.bcash_balance).toLocaleString()+' bCash · cloud save active');
+      }else if(state.player?.discord_user_id){
+        setCloudStatus('Discord linked · wallet service unavailable · cloud save active');
+      }else{
+        setCloudStatus('Account connected · '+state.player.display_name+' · connect Discord for bCash');
+      }
       return state;
     }catch{
       onCloudState?.(null);
