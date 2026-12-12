@@ -324,6 +324,11 @@ export default {
               return json({ error:"Invalid garden expansion" },400,origin);
             }
             const homeResult=await client.query("SELECT garden_expansions FROM homes WHERE player_id=$1 FOR UPDATE",[player.id]);
+            const pendingExpansion=await client.query("SELECT 1 FROM bhome_wallet_action_ledger WHERE player_id=$1 AND action='buy_garden_expansion' AND status='pending' LIMIT 1",[player.id]);
+            if (pendingExpansion.rows.length) {
+              await client.query("ROLLBACK");
+              return json({ error:"A garden expansion payment is already being processed. Retry that purchase before starting another." },409,origin);
+            }
             const expansions=Number(homeResult.rows[0]?.garden_expansions||0);
             if (expansions>=10) {
               await client.query("ROLLBACK");
