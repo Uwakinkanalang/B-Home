@@ -59,9 +59,9 @@ function makeRoomLabel(text,x,z,group){
  const texture=new THREE.CanvasTexture(canvas);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);group.add(mesh);
 }
-export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,onPlace,character}){
+export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,onPlace,character,editMode=false}){
  const [interaction,setInteraction]=useState('');
- const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});const furnitureTargets=useRef([]);
+ const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});const furnitureTargets=useRef([]);const editModeRef=useRef(editMode);useEffect(()=>{editModeRef.current=editMode;},[editMode]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0xdce9e8);scene.fog=new THREE.Fog(0xdce9e8,18,34);
@@ -131,7 +131,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const accessoryGroup=new THREE.Group();accessoryGroup.userData.accessoryGroup=true;avatar.add(accessoryGroup);avatar.position.set(-3,0,3.5);
   const keys={};let pose='idle';let poseTarget=null;const interactWith=(target)=>{if(!target)return;onSelect?.(target.uid);poseTarget=target;const kind=target.item;const actor=api.current?.avatar;if(actor){actor.position.x=target.x;actor.position.z=target.z+(kind==='bed'?1.05:.82);actor.rotation.y=Math.PI;}if(kind==='sofa'||kind==='armchair'){pose='sit';setInteraction('Taking a seat. Press E to stand up.');}else if(kind==='bed'){pose='sleep';setInteraction('Resting in bed. Press E to get up.');}else if(['fridge','stove','counter'].includes(kind)){pose='cook';setInteraction(kind==='fridge'?'Checking the fridge. Press E to stop.':'Preparing something in the kitchen. Press E to stop.');}else{pose='look';setInteraction('Looking at your '+kind.replace(/-/g,' ')+'. Press E to finish.');}};const stopInteraction=()=>{if(poseTarget?.item==='bed'){const actor=api.current?.avatar;if(actor){actor.position.x=poseTarget.x;actor.position.z=poseTarget.z+1.75;}}pose='idle';poseTarget=null;setInteraction('');};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){if(e.repeat)return;if(pose!=='idle'){stopInteraction();return;}const avatar=api.current?.avatar;let door=null,doorDistance=2.05;for(const candidate of doors){const d=Math.hypot(avatar.position.x-candidate.pivot.position.x,avatar.position.z-(candidate.pivot.position.z+.85));if(d<doorDistance){door=candidate;doorDistance=d;}}if(door){door.open=!door.open;return;}let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)interactWith(nearest);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
   window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
-  let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0,dragFurniture=null;
+  let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0,dragFurniture=null,objectDragStart=null,objectMoved=false;
   const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),floorPoint=new THREE.Vector3();
   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
   const toNdc=e=>{const rect=renderer.domElement.getBoundingClientRect();return new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);};
@@ -139,11 +139,16 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    if(e.target.closest('.house-hud'))return;
    raycaster.setFromCamera(toNdc(e),camera);
    const hit=raycaster.intersectObjects(furnitureLayer.children,true).find(h=>h.object.userData.furniture);
-   if(hit&&hit.object.userData.uid!=null){dragFurniture=hit.object.userData.uid;onSelect?.(dragFurniture);renderer.domElement.setPointerCapture?.(e.pointerId);e.preventDefault();return;}
+   if(editModeRef.current&&hit&&hit.object.userData.uid!=null){
+    dragFurniture=hit.object.userData.uid;objectDragStart={x:e.clientX,y:e.clientY};objectMoved=false;
+    onSelect?.(dragFurniture);renderer.domElement.setPointerCapture?.(e.pointerId);e.preventDefault();return;
+   }
    dragging=true;lastX=e.clientX;lastY=e.clientY;
   };
   const pointerMove=e=>{
    if(dragFurniture!==null){
+    if(!objectMoved&&objectDragStart&&Math.hypot(e.clientX-objectDragStart.x,e.clientY-objectDragStart.y)<6)return;
+    objectMoved=true;
     raycaster.setFromCamera(toNdc(e),camera);
     if(raycaster.ray.intersectPlane(floorPlane,floorPoint)){
      const center=ROOM_CENTERS[room]||ROOM_CENTERS['Living Room'];
@@ -154,17 +159,19 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
     }
     return;
    }
-   if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;
+   if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;lastY=e.clientY;yaw+=dx*.006;
   };
-  const pointerUp=()=>{dragging=false;dragFurniture=null;};
+  const pointerUp=()=>{dragging=false;dragFurniture=null;objectDragStart=null;objectMoved=false;};
   renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
   const wheel=e=>{zoom=Math.max(7,Math.min(17,zoom+e.deltaY*.008));};renderer.domElement.addEventListener('wheel',wheel,{passive:true});
-  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture||h.object.userData.doorIndex!=null);if(hit?.object.userData.doorIndex!=null){const door=doors[hit.object.userData.doorIndex];if(door)door.open=!door.open;return;}if(hit&&hit.object.userData.uid!=null){const target=furnitureTargets.current.find(t=>t.uid===hit.object.userData.uid);if(pose!=='idle'&&poseTarget?.uid===hit.object.userData.uid)stopInteraction();else if(target)interactWith(target);else onSelect?.(hit.object.userData.uid);}};
+  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture||h.object.userData.doorIndex!=null);if(hit?.object.userData.doorIndex!=null){const door=doors[hit.object.userData.doorIndex];if(door)door.open=!door.open;return;}if(hit&&hit.object.userData.uid!=null){if(editModeRef.current){onSelect?.(hit.object.userData.uid);return;}const target=furnitureTargets.current.find(t=>t.uid===hit.object.userData.uid);if(pose!=='idle'&&poseTarget?.uid===hit.object.userData.uid)stopInteraction();else if(target)interactWith(target);else onSelect?.(hit.object.userData.uid);}};
   renderer.domElement.addEventListener('click',click);
   let active=true;const clock=new THREE.Clock();
   const animate=()=>{if(!active)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);frame+=dt;
-   let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.current.x;
-   let dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.current.z;
+   const strafe=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.current.x;
+   const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.current.z;
+   let dx=strafe*Math.cos(yaw)-forward*Math.sin(yaw);
+   let dz=-strafe*Math.sin(yaw)-forward*Math.cos(yaw);
    const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}
    const moving=len>.08;if(moving&&pose!=='idle')stopInteraction();if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);let allowX=!crossX||Math.abs(nz)<=2.0;if(crossX&&!doors[0].open&&Math.abs(nz)<.92)allowX=false;if(allowX&&!blockedByFurniture(nx,avatar.position.z,furnitureTargets.current))avatar.position.x=nx;let allowZ=!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95;if(crossZ&&!doors[1].open&&avatar.position.x>=2.05&&avatar.position.x<=3.9)allowZ=false;if(allowZ&&!blockedByFurniture(avatar.position.x,nz,furnitureTargets.current))avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);arms.forEach((arm,i)=>arm.rotation.x=Math.sin(frame*11+i*Math.PI)*.42);torso.position.y=1+Math.abs(Math.sin(frame*11))*.035;}
    else{legs.forEach(leg=>leg.rotation.x=0);arms.forEach(arm=>arm.rotation.x=0);torso.position.y=1;}if(pose==='sit'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,-.2,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);legs.forEach(leg=>leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,-1.05,7,dt));arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,-.35,7,dt));}else if(pose==='sleep'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,.05,5,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,1.42,5,dt);legs.forEach(leg=>leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,5,dt));arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,.15,5,dt));}else if(pose==='cook'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,-1.0+Math.sin(frame*4)*.12,8,dt));}else{avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);if(pose==='idle')arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,8,dt));}
