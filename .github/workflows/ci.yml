@@ -29,10 +29,10 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           cp dist/bhomeapi.zip /tmp/bhomeapi.zip
-          git checkout --orphan neon-deploy-artifact
+          git checkout --orphan "neon-deploy-artifact-${GITHUB_RUN_ID}"
           git rm -rf . || true
           mkdir -p deploy
           base64 -w0 /tmp/bhomeapi.zip > deploy/bhomeapi.zip.base64
           git add deploy/bhomeapi.zip.base64
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Publish bundled Neon deployment artifact"
-          git push origin HEAD:neon-deploy-artifact --force
+          git push origin HEAD:"neon-deploy-artifact-${GITHUB_RUN_ID}" --force
