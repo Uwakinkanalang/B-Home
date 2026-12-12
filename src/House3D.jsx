@@ -1,4 +1,4 @@
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
 
 const ROOM_CENTERS={'Living Room':[-3.1,0.2],Bedroom:[3.0,2.4],Kitchen:[3.0,-2.5]};
@@ -58,6 +58,7 @@ function makeRoomLabel(text,x,z,group){
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);group.add(mesh);
 }
 export default function House3D({room,roomLayouts,items,selected,onSelect,onMove,onRotate,onPlace,character}){
+ const [interaction,setInteraction]=useState('');
  const mount=useRef(null);const api=useRef(null);const joy=useRef({x:0,z:0});const furnitureTargets=useRef([]);
  useEffect(()=>{
   const host=mount.current;if(!host)return;
@@ -107,7 +108,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
     const pz=center[1]+(Number(it.y||60)-60)*.045;
     const fg=addFurniture(furnitureLayer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);
     if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);furnitureLayer.add(ring);}
-    if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;furnitureLayer.add(hit);}
+    if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.item=it.item;hit.userData.furniture=true;furnitureLayer.add(hit);}
    });
   }
   // Warm lamps, plants, kitchen props and a visible staircase-like porch.
@@ -126,7 +127,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const pet=new THREE.Group();scene.add(pet);const petBody=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),material(0xf0e3ce));petBody.scale.set(1.2,.82,.9);petBody.position.y=.35;pet.add(petBody);const petHead=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),material(0xf5eadb));petHead.position.set(0,.55,.12);pet.add(petHead);
   for(const x of [-.1,.1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,10),material(0xb78c78));ear.position.set(x,.76,.12);pet.add(ear);}
   const accessoryGroup=new THREE.Group();accessoryGroup.userData.accessoryGroup=true;avatar.add(accessoryGroup);avatar.position.set(-3,0,3.5);
-  const keys={};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){const avatar=api.current?.avatar;let door=null,doorDistance=2.05;for(const candidate of doors){const d=Math.hypot(avatar.position.x-candidate.pivot.position.x,avatar.position.z-(candidate.pivot.position.z+.85));if(d<doorDistance){door=candidate;doorDistance=d;}}if(door){door.open=!door.open;return;}let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)onSelect?.(nearest.uid);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
+  const keys={};let pose='idle';let poseTarget=null;const interactWith=(target)=>{if(!target)return;onSelect?.(target.uid);poseTarget=target;const kind=target.item;if(kind==='sofa'||kind==='armchair'){pose='sit';setInteraction('Taking a seat. Press E to stand up.');}else if(kind==='bed'){pose='sleep';setInteraction('Resting in bed. Press E to get up.');}else if(['fridge','stove','counter'].includes(kind)){pose='cook';setInteraction(kind==='fridge'?'Checking the fridge. Press E to stop.':'Preparing something in the kitchen. Press E to stop.');}else{pose='look';setInteraction('Looking at your '+kind.replace(/-/g,' ')+'. Press E to finish.');}};const stopInteraction=()=>{pose='idle';poseTarget=null;setInteraction('');};const onDown=e=>{const key=e.key.toLowerCase();keys[key]=true;if(key==='e'){if(pose!=='idle'){stopInteraction();return;}const avatar=api.current?.avatar;let door=null,doorDistance=2.05;for(const candidate of doors){const d=Math.hypot(avatar.position.x-candidate.pivot.position.x,avatar.position.z-(candidate.pivot.position.z+.85));if(d<doorDistance){door=candidate;doorDistance=d;}}if(door){door.open=!door.open;return;}let nearest=null,best=1.75;for(const target of furnitureTargets.current){const distance=Math.hypot(avatar.position.x-target.x,avatar.position.z-target.z);if(distance<best){best=distance;nearest=target;}}if(nearest)interactWith(nearest);}};const onUp=e=>{keys[e.key.toLowerCase()]=false;};
   window.addEventListener('keydown',onDown);window.addEventListener('keyup',onUp);
   let dragging=false,lastX=0,lastY=0,yaw=0.12,zoom=11,frame=0,dragFurniture=null;
   const floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),floorPoint=new THREE.Vector3();
@@ -156,15 +157,15 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   const pointerUp=()=>{dragging=false;dragFurniture=null;};
   renderer.domElement.addEventListener('pointerdown',pointerDown);renderer.domElement.addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);
   const wheel=e=>{zoom=Math.max(7,Math.min(17,zoom+e.deltaY*.008));};renderer.domElement.addEventListener('wheel',wheel,{passive:true});
-  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture||h.object.userData.doorIndex!=null);if(hit?.object.userData.doorIndex!=null){const door=doors[hit.object.userData.doorIndex];if(door)door.open=!door.open;return;}if(hit&&hit.object.userData.uid!=null)onSelect?.(hit.object.userData.uid);};
+  const click=e=>{if(dragging)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const hit=raycaster.intersectObjects(house.children,true).find(h=>h.object.userData.furniture||h.object.userData.doorIndex!=null);if(hit?.object.userData.doorIndex!=null){const door=doors[hit.object.userData.doorIndex];if(door)door.open=!door.open;return;}if(hit&&hit.object.userData.uid!=null){const target=furnitureTargets.current.find(t=>t.uid===hit.object.userData.uid);if(pose!=='idle'&&poseTarget?.uid===hit.object.userData.uid)stopInteraction();else if(target)interactWith(target);else onSelect?.(hit.object.userData.uid);}};
   renderer.domElement.addEventListener('click',click);
   let active=true;const clock=new THREE.Clock();
   const animate=()=>{if(!active)return;requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);frame+=dt;
    let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.current.x;
    let dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.current.z;
    const len=Math.hypot(dx,dz);if(len>1){dx/=len;dz/=len;}
-   const moving=len>.08;if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);let allowX=!crossX||Math.abs(nz)<=2.0;if(crossX&&!doors[0].open&&Math.abs(nz)<.92)allowX=false;if(allowX)avatar.position.x=nx;let allowZ=!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95;if(crossZ&&!doors[1].open&&avatar.position.x>=2.05&&avatar.position.x<=3.9)allowZ=false;if(allowZ)avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);arms.forEach((arm,i)=>arm.rotation.x=Math.sin(frame*11+i*Math.PI)*.42);torso.position.y=1+Math.abs(Math.sin(frame*11))*.035;}
-   else{legs.forEach(leg=>leg.rotation.x=0);arms.forEach(arm=>arm.rotation.x=0);torso.position.y=1;}
+   const moving=len>.08;if(moving&&pose!=='idle')stopInteraction();if(moving){const speed=3.2*dt;const nx=THREE.MathUtils.clamp(avatar.position.x+dx*speed,-5.45,5.45),nz=THREE.MathUtils.clamp(avatar.position.z+dz*speed,-4.45,4.45);const crossX=(avatar.position.x<0&&nx>=0)||(avatar.position.x>0&&nx<=0);const crossZ=(avatar.position.z<0&&nz>=0)||(avatar.position.z>0&&nz<=0);let allowX=!crossX||Math.abs(nz)<=2.0;if(crossX&&!doors[0].open&&Math.abs(nz)<.92)allowX=false;if(allowX)avatar.position.x=nx;let allowZ=!crossZ||avatar.position.x<=0||Math.abs(avatar.position.x-3)<=.95;if(crossZ&&!doors[1].open&&avatar.position.x>=2.05&&avatar.position.x<=3.9)allowZ=false;if(allowZ)avatar.position.z=nz;avatar.rotation.y=Math.atan2(dx,dz);legs.forEach((leg,i)=>leg.rotation.x=Math.sin(frame*11+i*Math.PI)*.55);arms.forEach((arm,i)=>arm.rotation.x=Math.sin(frame*11+i*Math.PI)*.42);torso.position.y=1+Math.abs(Math.sin(frame*11))*.035;}
+   else{legs.forEach(leg=>leg.rotation.x=0);arms.forEach(arm=>arm.rotation.x=0);torso.position.y=1;}if(pose==='sit'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,-.2,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);legs.forEach(leg=>leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,-1.05,7,dt));arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,-.35,7,dt));}else if(pose==='sleep'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,.05,5,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,1.42,5,dt);legs.forEach(leg=>leg.rotation.x=THREE.MathUtils.damp(leg.rotation.x,0,5,dt));arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,.15,5,dt));}else if(pose==='cook'){avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,-1.0+Math.sin(frame*4)*.12,8,dt));}else{avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,7,dt);avatar.rotation.z=THREE.MathUtils.damp(avatar.rotation.z,0,7,dt);if(pose==='idle')arms.forEach(arm=>arm.rotation.x=THREE.MathUtils.damp(arm.rotation.x,0,8,dt));}
    if(pet.visible){pet.position.lerp(new THREE.Vector3(avatar.position.x-.75,0,avatar.position.z+.5),.06);pet.position.y=Math.abs(Math.sin(frame*4))*.04;pet.rotation.y=avatar.rotation.y;}
    for(const door of doors){const target=door.open?Math.PI*.48:0;door.pivot.rotation.y=THREE.MathUtils.damp(door.pivot.rotation.y,target,5,dt);}
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
@@ -201,7 +202,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    const center=ROOM_CENTERS[roomName]||ROOM_CENTERS['Living Room'];
    list.forEach(it=>{
     const px=center[0]+(Number(it.x||50)-50)*.045,pz=center[1]+(Number(it.y||60)-60)*.045;
-    addFurniture(layer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);if(roomName===room)furnitureTargets.current.push({uid:it.uid,x:px,z:pz});
+    addFurniture(layer,it.item,px,pz,Number(it.rotation||0)*Math.PI/180);if(roomName===room)furnitureTargets.current.push({uid:it.uid,item:it.item,x:px,z:pz});
     if(roomName===room&&it.uid===selected){const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.035,8,36),new THREE.MeshBasicMaterial({color:0x91b77c}));ring.rotation.x=Math.PI/2;ring.position.set(px,.04,pz);layer.add(ring);}
     if(roomName===room){const hit=new THREE.Mesh(new THREE.BoxGeometry(1.5,2,1.5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(px,1,pz);hit.userData.uid=it.uid;hit.userData.furniture=true;layer.add(hit);}
    });
@@ -213,6 +214,6 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   <div className="house3d-stage" ref={mount}/>
   <div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · E to open doors or select furniture · drag to look</small></div>
   <div className="house-hud house3d-controls"><div className="house3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setJoy(e);}} onPointerMove={e=>{if(e.buttons)setJoy(e);}} onPointerUp={stopJoy} onPointerCancel={stopJoy}><span>✥</span></div><div className="house3d-hint">MOVE</div></div>
-  <div className="house-hud house3d-help">Press E near a door to open or close it. Walk near furniture and press E to select.</div>
+  <div className="house-hud house3d-help">WASD / joystick to walk · E or tap furniture to use it · press E again to stop</div>{interaction&&<div className="house-hud house3d-interaction">✨ {interaction}</div>}
  </div>;
 }
