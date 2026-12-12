@@ -6,7 +6,7 @@ const COLORS={wall:0xf4e8d5,trim:0xc9a982,floor:0xc99d6d,wood:0x9a6845,fabric:0x
 function material(color,roughness=0.82){return new THREE.MeshStandardMaterial({color,roughness});}
 function footprint(item){const sizes={sofa:[2.15,.88],armchair:[1.15,.9],table:[1.5,.95],'bedside-table':[.75,.65],bed:[2.1,2.65],fridge:[1.05,.9],stove:[1.13,.88],counter:[1.25,.62],cabinet:[1.25,.62],dresser:[1.25,.62],wardrobe:[1.28,.62],bookshelf:[1.28,.65],plant:[.7,.7],lamp:[.65,.65],flower:[.55,.55],mirror:[.35,.2],rug:[0,0],'wall-clock':[0,0]};const [w,d]=sizes[item]||[.8,.6];return {halfW:w/2,halfD:d/2};}
 function blockedByFurniture(x,z,targets,radius=.32){for(const t of targets){if(t.item==='rug'||t.item==='wall-clock')continue;const dx=x-t.x,dz=z-t.z,cos=Math.cos(t.rotation||0),sin=Math.sin(t.rotation||0);const lx=cos*dx-sin*dz,lz=sin*dx+cos*dz;const qx=Math.max(0,Math.abs(lx)-t.halfW),qz=Math.max(0,Math.abs(lz)-t.halfD);if(qx*qx+qz*qz<radius*radius)return true;}return false;}
-function blockedByWalls(x,z,radius=.4){const segments=[[-6,-5,-6,5], [6,-5,6,5],[-6,-5,6,-5],[-6,5,6,5],[0,-5,0,-2],[0,2,0,5],[1.35,0,2.2,0],[3.9,0,6,0]];for(const [ax,az,bx,bz] of segments){const vx=bx-ax,vz=bz-az,len=vx*vx+vz*vz;const t=THREE.MathUtils.clamp(((x-ax)*vx+(z-az)*vz)/len,0,1);const dx=x-(ax+t*vx),dz=z-(az+t*vz);if(dx*dx+dz*dz<radius*radius)return true;}return false;}
+function blockedByWalls(x,z,radius=.4){const segments=[[-6,-5,-6,5], [6,-5,6,5],[-6,-5,6,-5],[-6,5,6,5],[0,-5,0,-.86],[0,.86,0,5],[1.35,0,2.12,0],[3.84,0,6,0]];for(const [ax,az,bx,bz] of segments){const vx=bx-ax,vz=bz-az,len=vx*vx+vz*vz;const t=THREE.MathUtils.clamp(((x-ax)*vx+(z-az)*vz)/len,0,1);const dx=x-(ax+t*vx),dz=z-(az+t*vz);if(dx*dx+dz*dz<radius*radius)return true;}return false;}
 function blockedByDoors(x,z,doors,radius=.36){for(const door of doors){const p=door.pivot.position;const c=Math.cos(door.pivot.rotation.y),s=Math.sin(door.pivot.rotation.y);const bx=door.index===0?p.x+s*1.72:p.x+c*1.72;const bz=door.index===0?p.z+c*1.72:p.z-s*1.72;const ax=p.x,az=p.z;const vx=bx-ax,vz=bz-az,len=vx*vx+vz*vz;const t=THREE.MathUtils.clamp(((x-ax)*vx+(z-az)*vz)/len,0,1);const dx=x-(ax+t*vx),dz=z-(az+t*vz);if(dx*dx+dz*dz<radius*radius)return true;}return false;}
 function box(w,h,d,color,x,y,z,group,opts={}){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;if(opts.rotationY)mesh.rotation.y=opts.rotationY;group.add(mesh);return mesh;}
 function addFurniture(group,item,x,z,rotation=0){
@@ -80,8 +80,8 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   box(12,2.7,.18,0xf2e5d1,0,1.35,-5,house);
   box(.18,2.7,10,0xf2e5d1,-6,1.35,0,house);box(.18,2.7,10,0xf2e5d1,6,1.35,0,house);
   // Room partitions with generous door openings.
-  box(.14,2.4,3.0,0xe7d7c1,0,1.2,-3.5,house);box(.14,2.4,3.0,0xe7d7c1,0,1.2,3.5,house);
-  box(1.7,2.4,.14,0xe7d7c1,1.35,1.2,0,house);box(2.0,2.4,.14,0xe7d7c1,5.0,1.2,0,house);
+  box(.14,2.4,4.14,0xe7d7c1,0,1.2,-2.93,house);box(.14,2.4,4.14,0xe7d7c1,0,1.2,2.93,house);
+  box(.77,2.4,.14,0xe7d7c1,1.735,1.2,0,house);box(2.16,2.4,.14,0xe7d7c1,4.92,1.2,0,house);
   // Hinged interior doors at the two connected-room openings.
   const doors=[];
   const doorA=new THREE.Group();doorA.position.set(0,0,-.86);house.add(doorA);
