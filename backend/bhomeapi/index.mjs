@@ -1,8 +1,7 @@
-import { Pool, neonConfig } from "@neondatabase/serverless";
+import pg from "pg";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-neonConfig.webSocketConstructor = WebSocket;
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
 const jwks = createRemoteJWKSet(new URL(process.env.NEON_AUTH_JWKS_URL));
 const issuer = new URL(process.env.NEON_AUTH_BASE_URL).origin;
 const allowedOrigin = process.env.BHOME_ALLOWED_ORIGIN || "https://uwakinkanalang.github.io";
