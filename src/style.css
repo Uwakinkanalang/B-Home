@@ -335,3 +335,19 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 .inventory-section-heading>span{font-size:10px;color:#8a9877}
 @media(max-width:900px){.inventory-farm-grid{grid-template-columns:1fr 1fr}.inventory-stock-card:last-child{grid-column:1/-1}}
 @media(max-width:700px){.inventory-farm-grid{grid-template-columns:1fr}.inventory-stock-card:last-child{grid-column:auto}.inventory-stock-card{padding:13px}.inventory-stock-row{font-size:10px}}
+
+
+/* Immersive full-screen play mode */
+.room-toolbar-actions{display:flex;align-items:center;gap:12px}
+.room-toolbar-actions button{display:flex;align-items:center;gap:6px}
+.room-toolbar-actions span{font-size:10px;color:#918879}
+.game-fullscreen{position:fixed!important;inset:0!important;z-index:9999!important;width:100vw;height:100dvh;overflow:hidden;background:#dce9e8}
+.game-fullscreen .sidebar,.game-fullscreen .topbar,.game-fullscreen .welcome-row,.game-fullscreen .edit-panel,.game-fullscreen .bottom-cards,.game-fullscreen .room-toolbar,.game-fullscreen .room-footer{display:none!important}
+.game-fullscreen .main-area{width:100%;height:100dvh;min-width:0;overflow:hidden}
+.game-fullscreen .home-content{height:100%;padding:0!important;margin:0!important;max-width:none}
+.game-fullscreen .home-layout{display:block!important;height:100%;margin:0!important}
+.game-fullscreen .room-card{height:100%;width:100%;border:0;border-radius:0;box-shadow:none}
+.game-fullscreen .house3d-wrap{height:100dvh!important;min-height:100dvh!important;width:100%;border-radius:0}
+.game-fullscreen .house3d-stage canvas{cursor:default}
+.house3d-exit-fullscreen{position:absolute;z-index:12;top:14px;right:14px;pointer-events:auto;border:1px solid #ffffffc9;border-radius:11px;padding:10px 14px;background:#fffaf0ed;color:#51483d;font:700 11px 'DM Sans',sans-serif;box-shadow:0 4px 18px #51483d20;cursor:pointer}
+@media(max-width:760px){.room-toolbar-actions{gap:7px}.room-toolbar-actions span{display:none}.house3d-exit-fullscreen{top:10px;right:10px;padding:9px 11px}.game-fullscreen .house3d-top{right:125px}}
