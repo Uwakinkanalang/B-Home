@@ -74,6 +74,22 @@ async function loadOrCreatePlayer(client, authUserId) {
      SELECT $1,n FROM generate_series(1,4) n
      ON CONFLICT (player_id,plot_number) DO NOTHING`, [player.id]
   );
+  const placementCount = await client.query(
+    "SELECT count(*)::int AS count FROM furniture_placements WHERE player_id=$1", [player.id]
+  );
+  if (placementCount.rows[0].count === 0) {
+    const starterLayout = [
+      ["sofa",36,57,0],["table",54,65,0],["plant",76,28,0],["rug",48,48,0]
+    ];
+    for (let index=0; index<starterLayout.length; index++) {
+      const [key,x,y,rotation] = starterLayout[index];
+      await client.query(
+        `INSERT INTO furniture_placements (player_id,item_key,room_key,x,y,rotation,z_index)
+         VALUES ($1,$2,'Living Room',$3,$4,$5,$6)`,
+        [player.id,key,x,y,rotation,index]
+      );
+    }
+  }
   return player;
 }
 async function readState(client, player) {
