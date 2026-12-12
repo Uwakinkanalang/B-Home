@@ -95,7 +95,7 @@ async function loadOrCreatePlayer(client, authUserId) {
 
 async function getBarracksWallet(discordUserId) {
   const base = String(process.env.BARRACKS_BOT_API_URL || "https://barracks-bot-production-97626ceb.up.railway.app").replace(/\\/$/, "");
-  const secret = process.env.MARKETPLACE_API_SECRET || "";
+  const secret = process.env.BHOME_API_SECRET || "";
   if (!base || !secret) throw new Error("Barracks wallet bridge is not configured");
   const response = await fetch(base + "/internal/marketplace/balance/" + encodeURIComponent(discordUserId), {
     headers: { Authorization: "Bearer " + secret, Accept: "application/json" },
@@ -212,7 +212,7 @@ export default {
 
 
     if (url.pathname === "/api/wallet/action" && request.method === "POST") {
-      if (!process.env.MARKETPLACE_API_SECRET) return json({ error:"Barracks wallet bridge is not configured yet" },503,origin);
+      if (!process.env.BHOME_API_SECRET) return json({ error:"Barracks wallet bridge is not configured yet" },503,origin);
       let body;
       try {
         const raw = await request.text();
@@ -327,7 +327,7 @@ export default {
       try {
         botResponse=await fetch(botBase+"/internal/bhome/wallet/transaction",{
           method:"POST",
-          headers:{Authorization:"Bearer "+process.env.MARKETPLACE_API_SECRET,"Content-Type":"application/json",Accept:"application/json"},
+          headers:{Authorization:"Bearer "+process.env.BHOME_API_SECRET,"Content-Type":"application/json",Accept:"application/json"},
           body:JSON.stringify({discordId:discordUserId,requestId:"bhome:"+transaction.request_id,delta:Number(transaction.delta),reason:transaction.reason}),
           signal:AbortSignal.timeout(10000),
           cache:"no-store"
