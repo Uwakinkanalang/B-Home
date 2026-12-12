@@ -112,6 +112,7 @@ function App(){
   const [cash,setCash] = useState(null);
   const [items,setItems] = useState(()=>readSaved('bhome.items',initialItems));
   const [selected,setSelected] = useState(1);
+  const [editMode,setEditMode] = useState(false);
   const [owned,setOwned] = useState(()=>readSaved('bhome.owned',['sofa','table','plant','rug']));
   const [seeds,setSeeds] = useState(()=>readSaved('bhome.seeds',{carrot:3,tomato:1,strawberry:0}));
   const [harvest,setHarvest] = useState(()=>readSaved('bhome.harvest',{}));
@@ -376,12 +377,12 @@ function App(){
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
           <div className="room-card"><div className="room-toolbar"><div><span className="room-dot"/> MY HOUSE <b>· {room}</b></div><button type="button" disabled><Maximize2 size={15}/> 3 rooms unlocked</button></div>
-            <House3D room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} onPlace={placeIn3D} character={character}/>
+            <House3D room={room} roomLayouts={roomLayouts} items={items} selected={selected} onSelect={setSelected} onMove={moveSelected} onRotate={rotate} onPlace={placeIn3D} character={character} editMode={editMode}/>
             <div className="room-footer"><div><b>{room}</b><small>{items.length} furniture · tap floor to walk</small></div><div className="room-dots">{ROOM_OPTIONS.map(option=><button key={option} type="button" className={room===option?'current':''} disabled={roomSwitching} onClick={()=>changeRoom(option)} title={option} aria-label={'Switch to '+option}/>)}</div></div>
           </div>
-          <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div>
+          <div className="edit-panel"><div className="panel-title"><div><span className="eyebrow">MAKE IT YOURS</span><h3>Furniture editor</h3></div><Sofa size={21}/></div><button className={editMode?"wide-soft edit-active":"cream-button"} onClick={()=>setEditMode(v=>!v)}>{editMode?"✓ Editing enabled · Done":"✎ Edit furniture"}</button>
             {selectedItem?<><div className="selected-preview"><FurnitureModel item={selectedItem.item}/><div><b>{itemInfo(selectedItem.item).name}</b><small>Selected furniture · 3D preview</small></div></div><div className="control-label">MOVE ITEM</div><div className="move-controls"><button onClick={()=>moveSelected('y',-4)}>↑</button><div><button onClick={()=>moveSelected('x',-4)}>←</button><button onClick={()=>moveSelected('y',4)}>↓</button><button onClick={()=>moveSelected('x',4)}>→</button></div></div><button className="wide-soft" onClick={rotate}><RotateCw size={16}/> Rotate furniture</button><button className="wide-danger" onClick={remove}><Trash2 size={16}/> Put back in collection</button></>:<div className="empty-selection">Tap a piece of furniture in your room to edit it.</div>}
-            <div className="editor-note">✨ Moving and rotating furniture is always free.</div>
+            <div className="editor-note">✨ {editMode?"Drag furniture to reposition it, or use the controls below.":"Your furniture stays in place until you turn on Edit."}</div>
           </div>
         </div>
         <div className="bottom-cards"><button onClick={()=>setTab('farm')}><span className="mini-icon green">🌻</span><div><b>Your garden</b><small>Grow crops and earn bCash</small></div><ChevronRight/></button><button onClick={()=>setTab('shop')}><span className="mini-icon peach">🪑</span><div><b>Make it cozy</b><small>Find something lovely for your home</small></div><ChevronRight/></button></div>
