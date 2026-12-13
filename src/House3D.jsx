@@ -166,8 +166,18 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    const knee=new THREE.Group();knee.position.set(0,-.32,0);hip.add(knee);
    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.18,5,10),pants);shin.position.set(0,-.14,0);knee.add(shin);
    const foot=new THREE.Mesh(new THREE.BoxGeometry(.17,.11,.29),shoe);foot.position.set(0,-.28,.09);knee.add(foot);knee.userData.shin=shin;knee.userData.foot=foot;
+   const sole=new THREE.Mesh(new THREE.BoxGeometry(.175,.035,.295),material(0xb9aa98));sole.position.set(0,-.335,.09);knee.add(sole);
    hip.userData.knee=knee;legs.push(hip);
   }
+  // Small clothing accents make the homeowner read as a finished, friendly avatar.
+  const collarMat=material(0xf4ead6),buttonMat=material(0xe8d19b),beltMat=material(0x665344);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.095,.105,.13,12),skin);neck.position.set(0,1.34,0);avatar.add(neck);
+  const collarL=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.045),collarMat);collarL.position.set(-.085,1.285,.235);collarL.rotation.z=-.35;avatar.add(collarL);
+  const collarR=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.045),collarMat);collarR.position.set(.085,1.285,.235);collarR.rotation.z=.35;avatar.add(collarR);
+  for(let i=0;i<3;i++){const button=new THREE.Mesh(new THREE.SphereGeometry(.022,8,8),buttonMat);button.position.set(0,1.12-i*.105,.274);avatar.add(button);}
+  const pocket=new THREE.Mesh(new THREE.BoxGeometry(.105,.12,.025),material(0x78966d));pocket.position.set(.17,1.02,.245);avatar.add(pocket);
+  const belt=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.055,16),beltMat);belt.position.y=.72;avatar.add(belt);
+  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.085,.055,.025),buttonMat);buckle.position.set(0,.72,.205);avatar.add(buckle);
   for(const x of [-.34,.34]){
    const pivot=new THREE.Group();pivot.position.set(x,1.24,0);avatar.add(pivot);
    const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.34,5,10),shirt);upper.position.y=-.2;pivot.add(upper);
