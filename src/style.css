@@ -591,3 +591,6 @@ button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
 .house3d-jump small{font-size:8px;letter-spacing:.1em;line-height:1}
 .house3d-jump:active{transform:translateY(2px) scale(.96)}
 @media(max-width:760px){.house3d-jump{width:58px;height:58px}}
+
+/* In-game navigation and overlay menus */
+.main-area{position:relative;min-height:100vh}.game-menu-overlay{position:absolute;z-index:30;inset:102px 0 0;max-width:none;margin:0;padding:28px 4.5%;overflow:auto;background:rgba(247,243,236,.94);backdrop-filter:blur(9px)}.house3d-wrap{position:relative}.house3d-game-menu{position:absolute;z-index:12;top:62px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border:1px solid #ffffffaa;border-radius:15px;background:#fffdf0e8;box-shadow:0 8px 28px #51432d22;white-space:nowrap}.house3d-game-menu button{border:0;border-radius:10px;background:#edf2e6;color:#536d48;padding:10px 13px;display:flex;align-items:center;gap:7px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}.house3d-game-menu button:hover{background:#dce8d1;transform:translateY(-1px)}@media(max-width:640px){.house3d-game-menu{top:54px;gap:4px;padding:5px;width:calc(100% - 18px);justify-content:center}.house3d-game-menu button{padding:9px 8px;font-size:9px;gap:4px}.game-menu-overlay{inset:102px 0 0;padding:18px 12px}}
