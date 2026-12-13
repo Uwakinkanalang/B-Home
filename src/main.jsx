@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Home, Store, Sprout, Package, Coins, Plus, RotateCw, Trash2, ChevronRight, ShoppingBasket, Sofa, Lamp, Flower2, TreePine, DoorOpen, Maximize2, UserRound, Sparkles } from 'lucide-react';
 import './style.css';
+import bcashIcon from './assets/bcash-icon.svg';
 import AuthPanel from './AuthPanel';
 import House3D from './House3D';
 import Garden3D from './Garden3D';
@@ -382,7 +383,7 @@ function App(){
       <div className="sidebar-bottom"><div className="tip-card"><span>🌱</span><b>A little tip</b><p>Grow crops in your garden to earn bCash for your dream home.</p></div><small> B-HOME · EARLY ACCESS</small></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><div className="wallet"><span className="wallet-avatar">₱</span><div className="wallet-copy"><small>{cash===null?'CONNECT DISCORD FOR BCASH':'BCASH WALLET'}</small><b>{cash===null?'Not connected':'₱'+cash.toLocaleString()}</b></div></div><AuthPanel onCloudState={acceptCloudState}/></div></header>
+      <header className="topbar"><div><div className="eyebrow">A PLACE TO CALL YOUR OWN</div><h1>{tab==='home'?'My Sweet Home':tab==='shop'?'Furniture Shop':tab==='farm'?'Garden & Farm':tab==='character'?'My Character':'My Collection'}</h1></div><div className="topbar-actions"><div className="wallet"><img className="wallet-avatar" src={bcashIcon} alt="bCash coin" /><div className="wallet-copy"><small>{cash===null?'CONNECT DISCORD FOR BCASH':'BCASH WALLET'}</small><b>{cash===null?'Not connected':'₱'+cash.toLocaleString()}</b></div></div><AuthPanel onCloudState={acceptCloudState}/></div></header>
       {tab==='home'&&<section className="content home-content">
         <div className="welcome-row"><div><h2>Welcome home! <span>☀️</span></h2><p>Make yourself comfortable. Your little world is yours to design.</p></div><button className="cream-button" onClick={()=>setTab('shop')}><Store size={16}/> Decorate home</button></div>
         <div className="home-layout">
