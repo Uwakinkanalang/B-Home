@@ -373,3 +373,119 @@ button:focus-visible,select:focus-visible{outline:3px solid #9aaf85;outline-offs
 .discord-auth-button:hover{background:#4752c4}
 .auth-divider{display:flex;align-items:center;gap:10px;margin:0 0 13px;color:#aaa092;font-size:8px;font-weight:700;letter-spacing:.12em}
 .auth-divider:before,.auth-divider:after{content:'';height:1px;background:#eee8df;flex:1}
+
+
+/* B-Home visual polish — clearer hierarchy, softer depth and consistent controls. */
+:root{color-scheme:light;--bh-ink:#3f493b;--bh-muted:#89917f;--bh-green:#718c5e;--bh-line:#e9e5d9;--bh-paper:#fffefa}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 82% 0%,#edf2e5 0,transparent 34%),#f6f5ef;color:var(--bh-ink)}
+button{ -webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
+.app-shell{background:transparent}
+.sidebar{background:rgba(255,254,250,.94);backdrop-filter:blur(16px);border-color:var(--bh-line);box-shadow:8px 0 30px #5e65400a}
+.brand-mark{box-shadow:inset 0 0 0 1px #dce6d2}
+.brand b{color:#46523e;letter-spacing:2.4px}
+.profile{border:1px solid #eeeade;background:linear-gradient(135deg,#f8f7ef,#f0f3e9)}
+.nav-button{transition:background .18s,color .18s,transform .18s}
+.nav-button:hover{background:#f3f5ed;color:#5d7650}
+.nav-button.active{box-shadow:inset 3px 0 #819a6b;background:linear-gradient(90deg,#edf3e6,#f5f7f0)}
+.main-area{min-height:100vh}
+.topbar{position:sticky;top:0;z-index:8;background:#fffefaed;backdrop-filter:blur(16px);box-shadow:0 5px 22px #51432b08;border-color:var(--bh-line)}
+.topbar h1{color:#3e4938;letter-spacing:-.35px}
+.topbar-actions{gap:10px}
+.cloud-status{max-width:240px;color:#71836a;font-size:9px;line-height:1.35}
+.wallet{border:1px solid #e8e8d9;background:linear-gradient(135deg,#f6f5e9,#eef2e5);box-shadow:0 4px 14px #67774a0b}
+.content{padding-top:34px;padding-bottom:48px}
+.welcome-row h2{color:#45513e;letter-spacing:-.35px}
+.welcome-row p{font-size:12px;line-height:1.6}
+.cream-button,.auth-trigger,.room-toolbar button,.shop-buy button,.seed-row button,.recipe-row button,.wide-soft,.wide-danger,.plot button,.harvest-row button,.inventory-stock-row button,.inventory-item button,.look-meta button,.garden-expansion button{transition:transform .16s,box-shadow .16s,background .16s}
+.cream-button:hover,.auth-trigger:hover,.room-toolbar button:hover{box-shadow:0 5px 14px #5e684018;transform:translateY(-1px)}
+.home-layout{gap:20px}
+.room-card,.edit-panel,.garden-card,.seed-card,.harvest-card,.processing-card,.character-preview-card,.character-shop,.inventory-stock-card{border-color:var(--bh-line);box-shadow:0 8px 28px #61563e0a}
+.room-card{border-radius:20px}
+.room-toolbar{background:linear-gradient(90deg,#fffefa,#f9f8f1);height:55px}
+.room-toolbar>div:first-child{font-weight:800}
+.room-footer{background:#fffefa}
+.edit-panel{border-radius:18px;padding:19px}
+.panel-title h3,.garden-heading h3{color:#45513e}
+.selected-preview{border:1px solid #eceee2;background:linear-gradient(135deg,#f8f8f0,#f1f4e9)}
+.editor-note{border:1px solid #eeeee2}
+.bottom-cards{gap:16px}
+.bottom-cards button{min-height:72px;border-color:var(--bh-line);box-shadow:0 5px 18px #61563e08;transition:transform .18s,box-shadow .18s}
+.bottom-cards button:hover{transform:translateY(-2px);box-shadow:0 9px 22px #61563e12}
+.shop-grid{gap:17px}
+.shop-card{border-color:var(--bh-line);box-shadow:0 5px 18px #61563e08;transition:transform .18s,box-shadow .18s}
+.shop-card:hover{transform:translateY(-3px);box-shadow:0 12px 24px #61563e12}
+.shop-art{background:radial-gradient(circle at 50% 35%,#fffdf5,#eeeadd)}
+.shop-info{padding:15px}
+.shop-info>b{font-size:13px;color:#46513f}
+.shop-buy button,.seed-row button,.recipe-row button,.look-meta button,.garden-expansion button{background:linear-gradient(135deg,#81996e,#698555);box-shadow:0 3px 8px #718c5e24}
+.shop-buy button:hover,.seed-row button:hover,.recipe-row button:hover,.look-meta button:hover,.garden-expansion button:hover{transform:translateY(-1px);box-shadow:0 6px 13px #718c5e35}
+.category-tabs{overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
+.category-tabs button{white-space:nowrap;background:#fffefa;transition:all .16s}
+.category-tabs button:hover{border-color:#a9b99b;color:#637c55}
+.category-tabs button.selected{box-shadow:0 4px 10px #718c5e28}
+.garden-card{border-radius:18px}
+.garden-field{box-shadow:inset 0 0 0 1px #ffffff80}
+.plot{transition:transform .15s,box-shadow .15s}
+.plot:hover{transform:translateY(-2px);box-shadow:0 6px 14px #6d76531a}
+.seed-card,.harvest-card,.processing-card{border-radius:16px}
+.character-preview-card,.character-shop{border-radius:18px}
+.character-stage{box-shadow:inset 0 0 0 1px #ffffff9c;background:radial-gradient(circle at 50% 15%,#f9f3dd,#e8f0df 70%)}
+.look-card{border:1px solid var(--bh-line);border-radius:13px;overflow:hidden;background:#fffefa;transition:transform .16s,box-shadow .16s}
+.look-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px #61563e12}
+.look-art{background:linear-gradient(145deg,#f7f3e8,#edf1e5)}
+.inventory-stock-card{border:1px solid var(--bh-line);border-radius:15px}
+.inventory-item{border:1px solid var(--bh-line);border-radius:13px;background:#fffefa}
+.toast{box-shadow:0 12px 35px #393a2c30;backdrop-filter:blur(12px)}
+.auth-trigger{box-shadow:0 3px 10px #61563e08}
+.auth-dialog{border:1px solid #eee9dc;box-shadow:0 24px 80px #28251f50}
+.auth-submit{border-radius:12px!important;min-height:46px!important;font-size:12px!important;font-weight:800!important}
+@media(min-width:1200px){.content{padding-left:clamp(32px,4vw,68px);padding-right:clamp(32px,4vw,68px)}.home-layout{grid-template-columns:minmax(0,1fr) 270px}.room-toolbar{padding-left:21px;padding-right:21px}}
+@media(max-width:900px){.topbar-actions{gap:7px}.cloud-status{display:none}.content{padding-top:25px}}
+@media(max-width:700px){
+ .topbar{box-shadow:0 4px 16px #51432b0a}
+ .topbar-actions{flex:0 0 auto}
+ .wallet{border-radius:11px;max-width:124px}
+ .content{padding-top:22px;padding-bottom:30px}
+ .welcome-row{align-items:center}
+ .welcome-row p{max-width:290px}
+ .home-layout{gap:13px}
+ .room-card{border-radius:16px}
+ .room-toolbar{height:47px;padding:0 12px;font-size:8px}
+ .room-footer{height:52px;padding:0 13px}
+ .edit-panel{border-radius:15px}
+ .bottom-cards{margin-top:13px;gap:9px}
+ .bottom-cards button{min-width:0;min-height:65px;padding:9px}
+ .bottom-cards b{font-size:10px}
+ .bottom-cards small{font-size:8px}
+ .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .shop-art{height:112px}
+ .shop-info{padding:10px}
+ .shop-info>b{font-size:11px;min-height:28px}
+ .shop-buy{gap:5px;align-items:center}
+ .shop-buy strong{font-size:9px;white-space:nowrap}
+ .farm-layout{gap:12px}
+ .farm-side{gap:10px}
+ .garden-card{padding:13px}
+ .garden-heading h3{font-size:15px}
+ .garden-heading>span{font-size:8px}
+ .garden-field{margin-top:13px}
+ .inventory-farm-grid{gap:9px}
+ .inventory-stock-card{padding:11px}
+}
+@media(max-width:420px){
+ .topbar .eyebrow{font-size:6px;letter-spacing:.8px}
+ .topbar h1{font-size:15px}
+ .auth-trigger{gap:4px}
+ .wallet{max-width:112px}
+ .wallet small{letter-spacing:.2px}
+ .welcome-row h2{font-size:17px}
+ .welcome-row p{font-size:9px}
+ .collection-count{font-size:9px;padding:8px}
+ .farm-side{grid-template-columns:1fr}
+ .plots{gap:7px}
+ .plot{min-height:122px;padding:7px}
+ .crop-art{font-size:28px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
