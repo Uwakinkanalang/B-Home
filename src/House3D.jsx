@@ -104,65 +104,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   scene.add(new THREE.HemisphereLight(0xfff4df,0x8c9a89,2.0));
   const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);const warmLight=new THREE.PointLight(0xffdca1,18,8);warmLight.position.set(-3,2.6,1);scene.add(warmLight);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(48,48),material(0x83a96d));ground.rotation.x=-Math.PI/2;ground.position.y=-.31;ground.receiveShadow=true;scene.add(ground);
-  // A little garden path and landscaping make the home feel like a cozy life-sim world.
-  for(let i=0;i<5;i++){const tile=box(.92,.06,.72,0xd9c49c,0,-.255,6.1+i*.72,scene);tile.receiveShadow=true;}
-  for(const [gx,gz] of [[-8,-5],[8,-5],[-8,6],[8,6]]){const trunk=box(.28,1.35,.28,0x8b6040,gx,.35,gz,scene);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,16,12),material(0x71965c));crown.position.set(gx,1.45,gz);crown.castShadow=true;scene.add(crown);}
-  for(const [gx,gz] of [[-7,1],[7,1],[-7,-2],[7,3]]){const patch=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,.08,20),material(0x9d7656));patch.position.set(gx,-.22,gz);scene.add(patch);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),material(0x789c62));bloom.scale.y=.75;bloom.position.set(gx,.18,gz);scene.add(bloom);}
-  // Rounded, toy-like garden details around the dollhouse.
-  const fenceWood=material(0xf0dfbd),fencePost=material(0xc99b6d);
-  for(const z of [-8.2,8.2]){
-   box(16,.16,.18,0xf0dfbd,0,-.02,z,scene);
-   for(let x=-8;x<=8;x+=.8){
-    box(.13,.82,.15,0xf0dfbd,x,.38,z,scene);
-    const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),fencePost);cap.position.set(x,.84,z);scene.add(cap);
-   }
-  }
-  for(const x of [-8.2,8.2]){
-   box(.18,.16,16,0xf0dfbd,x,-.02,0,scene);
-   for(let z=-8;z<=8;z+=.8)box(.13,.82,.15,0xf0dfbd,x,.38,z,scene);
-  }
-  // Warm little garden lanterns give the yard a welcoming evening-game feel.
-  for(const [lx,lz] of [[-5.8,1.2],[5.8,1.2],[-5.8,-2.2],[5.8,-2.2]]){
-   const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.72,10),material(0x8b6548));post.position.set(lx,.36,lz);post.castShadow=true;scene.add(post);
-   const base=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.1,12),material(0xc99b6d));base.position.set(lx,.05,lz);scene.add(base);
-   const cap=new THREE.Mesh(new THREE.ConeGeometry(.19,.16,4),material(0x76513b));cap.position.set(lx,.91,lz);cap.rotation.y=Math.PI/4;scene.add(cap);
-   const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),material(0xffe4a3));glow.position.set(lx,.75,lz);scene.add(glow);
-   const light=new THREE.PointLight(0xffd58a,.55,3.2);light.position.set(lx,.78,lz);scene.add(light);
-  }
-  // A welcoming front-yard bench and mailbox make the home feel inhabited.
-  const benchX=-3.1,benchZ=5.55;
-  box(1.65,.14,.48,0x9a6845,benchX,.58,benchZ,scene);
-  box(1.65,.62,.13,0x9a6845,benchX,.91,benchZ-.25,scene);
-  for(const bx of [benchX-.62,benchX+.62]){
-   box(.12,.52,.12,0x76513b,bx,.29,benchZ-.12,scene);
-   box(.12,.52,.12,0x76513b,bx,.29,benchZ+.12,scene);
-  }
-  const mailPost=box(.13,1.12,.13,0x8b6040,1.45,.48,5.75,scene);
-  const mailBox=box(.58,.48,.42,0x7895a4,1.45,1.18,5.75,scene);
-  box(.62,.08,.46,0x5e7888,1.45,1.45,5.75,scene);
-  box(.27,.055,.025,0x344b58,1.45,1.23,5.97,scene);
-  const mailFlag=box(.055,.42,.055,0xc85d50,1.78,1.31,5.75,scene);mailFlag.rotation.z=-.65;
-  const mailNumber=box(.22,.16,.025,0xf2e4c7,1.45,1.02,5.97,scene);
-  // Small colorful flower clusters decorate the yard without blocking movement.
-  for(const [fx,fz,fc] of [[-7,4,0xe6a3a5],[7,4,0xe8c978],[-7,-4,0xb8a4d4],[7,-4,0xe6a3a5],[-4,7,0xe8c978],[4,7,0xb8a4d4]]){
-   const bed=new THREE.Mesh(new THREE.CylinderGeometry(.58,.62,.12,20),material(0x9b7656));bed.position.set(fx,-.19,fz);scene.add(bed);
-   for(let i=0;i<5;i++){
-    const a=i*Math.PI*2/5,stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.32,7),material(0x4d8050));stem.position.set(fx+Math.cos(a)*.27,.02,fz+Math.sin(a)*.27);scene.add(stem);
-    const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),material(fc));flower.position.set(fx+Math.cos(a)*.27,.22,fz+Math.sin(a)*.27);scene.add(flower);
-   }
-  }
-  // Tiny butterflies drift above the flower beds to bring the garden to life.
-  const butterflies=[];
-  for(const [bx,bz,color,phase] of [[-6.3,3.2,0xf0a5b5,0],[6.2,3.1,0xf2d17b,1.8],[-4.7,-3.1,0xb8a8df,3.4],[4.8,-2.7,0xf0a5b5,5.1]]){
-   const flutter=new THREE.Group();flutter.position.set(bx,1.35,bz);scene.add(flutter);
-   const body=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),material(0x51483e));body.scale.set(.55,1.8,.55);flutter.add(body);
-   const left=new THREE.Group();left.position.x=-.025;flutter.add(left);
-   const right=new THREE.Group();right.position.x=.025;flutter.add(right);
-   const wingMat=material(color);
-   const lwing=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),wingMat);lwing.scale.set(1.25,.72,.22);lwing.position.x=-.12;left.add(lwing);
-   const rwing=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),wingMat.clone());rwing.scale.set(1.25,.72,.22);rwing.position.x=.12;right.add(rwing);
-   butterflies.push({flutter,left,right,phase});
-  }
+  // Keep the yard open and uncluttered; outdoor decorations are player purchases.
   const house=new THREE.Group();scene.add(house);
   const floor=box(12,.25,10,0xc99b6d,0,-.14,0,house);floor.receiveShadow=true;
   // Three connected rooms with open doorways, so the whole house is walkable.
