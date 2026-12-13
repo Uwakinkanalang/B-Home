@@ -5,7 +5,7 @@ import './style.css';
 import AuthPanel from './AuthPanel';
 import House3D from './House3D';
 import Garden3D from './Garden3D';
-import { authClient } from './auth-client';
+import { authClient, getAccessToken } from './auth-client';
 
 const BHOME_API_URL = import.meta.env.VITE_BHOME_API_URL || 'https://br-holy-glade-bivgc85k-bhomeapi.compute.c-5.ap-southeast-1.aws.neon.tech';
 
@@ -167,9 +167,7 @@ function App(){
   const cloudSaveQueue=useRef(Promise.resolve());
   const saveRoomLayout=(roomName,layouts,appearance)=>{
     const task=async()=>{
-      const tokenResult=await authClient.token();
-      const token=tokenResult.data?.token;
-      if(!token)throw new Error('Your sign-in session expired.');
+      const token=await getAccessToken();
       const rooms=Object.fromEntries(ROOM_OPTIONS.map(name=>[name,(layouts[name]||[]).map(i=>({item:i.item,x:i.x,y:i.y,rotation:i.rotation}))]));
       const response=await fetch(BHOME_API_URL+'/api/home/layout',{
         method:'PUT',
