@@ -187,6 +187,14 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    pivot.userData.elbow=elbow;arms.push(pivot);
   }
   const pet=new THREE.Group();scene.add(pet);const petBody=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),material(0xf0e3ce));petBody.scale.set(1.2,.82,.9);petBody.position.y=.35;pet.add(petBody);const petHead=new THREE.Mesh(new THREE.SphereGeometry(.17,14,12),material(0xf5eadb));petHead.position.set(0,.55,.12);pet.add(petHead);
+  // Give the little companion a readable, friendly face and tiny paws.
+  const petEyeMat=material(0x44372f),petNoseMat=material(0x9b6e70),petPawMat=material(0xe7d7c5);
+  for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),petEyeMat);eye.position.set(x,.59,.267);pet.add(eye);}
+  const petNose=new THREE.Mesh(new THREE.SphereGeometry(.027,10,8),petNoseMat);petNose.position.set(0,.535,.285);pet.add(petNose);
+  const petMouth=new THREE.Mesh(new THREE.TorusGeometry(.025,.006,5,12,Math.PI),petEyeMat);petMouth.position.set(0,.495,.282);petMouth.rotation.z=Math.PI;pet.add(petMouth);
+  for(const x of [-.14,.14])for(const z of [-.09,.19]){const paw=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),petPawMat);paw.scale.set(1,.62,1.15);paw.position.set(x,.13,z);pet.add(paw);}
+  const petCollar=new THREE.Mesh(new THREE.TorusGeometry(.125,.025,6,16),material(0xc46e59));petCollar.position.set(0,.48,.1);petCollar.rotation.x=Math.PI/2;pet.add(petCollar);
+  const petBell=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),material(0xe6bd68));petBell.position.set(0,.44,.225);pet.add(petBell);
   for(const x of [-.1,.1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,10),material(0xb78c78));ear.position.set(x,.76,.12);pet.add(ear);}
   const petTailPivot=new THREE.Group();petTailPivot.position.set(0,.42,-.23);pet.add(petTailPivot);
   const petTail=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.24,4,8),material(0xf0e3ce));petTail.rotation.x=-.9;petTailPivot.add(petTail);
