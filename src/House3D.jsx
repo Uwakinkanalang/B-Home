@@ -129,6 +129,20 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),material(0xffe4a3));glow.position.set(lx,.75,lz);scene.add(glow);
    const light=new THREE.PointLight(0xffd58a,.55,3.2);light.position.set(lx,.78,lz);scene.add(light);
   }
+  // A welcoming front-yard bench and mailbox make the home feel inhabited.
+  const benchX=-3.1,benchZ=5.55;
+  box(1.65,.14,.48,0x9a6845,benchX,.58,benchZ,scene);
+  box(1.65,.62,.13,0x9a6845,benchX,.91,benchZ-.25,scene);
+  for(const bx of [benchX-.62,benchX+.62]){
+   box(.12,.52,.12,0x76513b,bx,.29,benchZ-.12,scene);
+   box(.12,.52,.12,0x76513b,bx,.29,benchZ+.12,scene);
+  }
+  const mailPost=box(.13,1.12,.13,0x8b6040,1.45,.48,5.75,scene);
+  const mailBox=box(.58,.48,.42,0x7895a4,1.45,1.18,5.75,scene);
+  box(.62,.08,.46,0x5e7888,1.45,1.45,5.75,scene);
+  box(.27,.055,.025,0x344b58,1.45,1.23,5.97,scene);
+  const mailFlag=box(.055,.42,.055,0xc85d50,1.78,1.31,5.75,scene);mailFlag.rotation.z=-.65;
+  const mailNumber=box(.22,.16,.025,0xf2e4c7,1.45,1.02,5.97,scene);
   // Small colorful flower clusters decorate the yard without blocking movement.
   for(const [fx,fz,fc] of [[-7,4,0xe6a3a5],[7,4,0xe8c978],[-7,-4,0xb8a4d4],[7,-4,0xe6a3a5],[-4,7,0xe8c978],[4,7,0xb8a4d4]]){
    const bed=new THREE.Mesh(new THREE.CylinderGeometry(.58,.62,.12,20),material(0x9b7656));bed.position.set(fx,-.19,fz);scene.add(bed);
