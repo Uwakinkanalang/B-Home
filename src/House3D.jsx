@@ -122,6 +122,19 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   for(const z of [-4.95,4.95])box(11.7,.12,.08,0xc59c72,0,2.55,z,house);
   box(1.8,1.25,.08,0x9ac4cf,-3.2,1.85,-4.88,house);box(1.65,1.12,.1,0xf4f0e7,-3.2,1.85,-4.78,house);box(.07,1.2,.12,0xfaf5e9,-3.2,1.85,-4.7,house);box(1.7,.07,.12,0xfaf5e9,-3.2,1.85,-4.7,house);
   box(1.75,1.15,.08,0x9ac4cf,3.1,1.85,-4.88,house);box(1.6,1.05,.1,0xf4f0e7,3.1,1.85,-4.77,house);box(.07,1.1,.12,0xfaf5e9,3.1,1.85,-4.7,house);box(1.6,.07,.12,0xfaf5e9,3.1,1.85,-4.7,house);
+  // Soft curtains, a wooden rod and broad window sills make the rooms feel lived in.
+  for(const wx of [-3.2,3.1]){
+   const curtainColor=wx<0?0xd7b7a0:0xb7c8b0;
+   box(1.98,.07,.16,0xb58a61,wx,2.53,-4.66,house);
+   box(2.05,.1,.2,0xe6d4b9,wx,1.19,-4.65,house);
+   for(const side of [-1,1]){
+    const panel=box(.42,1.27,.075,curtainColor,wx+side*.77,1.85,-4.66,house);
+    panel.rotation.z=side*.025;
+    for(let fold=0;fold<3;fold++)box(.035,1.18,.018,0xf0dfc8,wx+side*(.66+fold*.11),1.85,-4.615,house);
+    const tie=box(.47,.075,.09,0xc49a6c,wx+side*.77,1.63,-4.59,house);
+    tie.rotation.z=side*.08;
+   }
+  }
   makeRoomLabel('Living Room',-3,4.35,house);makeRoomLabel('Bedroom',3,4.35,house);makeRoomLabel('Kitchen',3,-4.35,house);
   // Doorway arches and floor rugs.
   box(1.25,.035,.9,0xb6a27d,-.05,.015,0,house);
