@@ -570,3 +570,12 @@ button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
  .topbar-actions .wallet{max-width:138px}
  .wallet-copy b{font-size:8px}
 }
+
+/* Custom Barracks bCash currency emblem */
+.topbar-actions .wallet-avatar{
+ display:block;object-fit:contain;background:transparent;border:0;border-radius:50%;
+ width:36px;height:36px;flex:0 0 36px;padding:0;
+}
+@media(max-width:700px){
+ .topbar-actions .wallet-avatar{width:32px;height:32px;flex-basis:32px}
+}
