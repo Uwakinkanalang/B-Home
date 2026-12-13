@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const ROOM_CENTERS={'Living Room':[-3.1,0.2],Bedroom:[3.0,2.4],Kitchen:[3.0,-2.5]};
 const COLORS={wall:0xf4e8d5,trim:0xc9a982,floor:0xc99d6d,wood:0x9a6845,fabric:0x829b72,cream:0xf4e7d0};
-function material(color,roughness=0.82){return new THREE.MeshStandardMaterial({color,roughness});}
+function material(color,roughness=0.82){return new THREE.MeshStandardMaterial({color,roughness,flatShading:true});}
 function footprint(item){const sizes={sofa:[2.15,.88],armchair:[1.15,.9],table:[1.5,.95],'bedside-table':[.75,.65],bed:[2.1,2.65],fridge:[1.05,.9],stove:[1.13,.88],counter:[1.25,.62],cabinet:[1.25,.62],dresser:[1.25,.62],wardrobe:[1.28,.62],bookshelf:[1.28,.65],plant:[.7,.7],lamp:[.65,.65],flower:[.55,.55],mirror:[.35,.2],rug:[0,0],'wall-clock':[0,0]};const [w,d]=sizes[item]||[.8,.6];return {halfW:w/2,halfD:d/2};}
 function blockedByFurniture(x,z,targets,radius=.32){for(const t of targets){if(t.item==='rug'||t.item==='wall-clock')continue;const dx=x-t.x,dz=z-t.z,cos=Math.cos(t.rotation||0),sin=Math.sin(t.rotation||0);const lx=cos*dx-sin*dz,lz=sin*dx+cos*dz;const qx=Math.max(0,Math.abs(lx)-t.halfW),qz=Math.max(0,Math.abs(lz)-t.halfD);if(qx*qx+qz*qz<radius*radius)return true;}return false;}
 function blockedByWalls(x,z,radius=.4){const segments=[[-6,-5,-6,5], [6,-5,6,5],[-6,-5,6,-5],[-6,5,6,5],[0,-5,0,-.86],[0,.86,0,5],[1.35,0,2.12,0],[3.84,0,6,0]];for(const [ax,az,bx,bz] of segments){const vx=bx-ax,vz=bz-az,len=vx*vx+vz*vz;const t=THREE.MathUtils.clamp(((x-ax)*vx+(z-az)*vz)/len,0,1);const dx=x-(ax+t*vx),dz=z-(az+t*vz);if(dx*dx+dz*dz<radius*radius)return true;}return false;}
@@ -76,6 +76,27 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   for(let i=0;i<5;i++){const tile=box(.92,.06,.72,0xd9c49c,0,-.255,6.1+i*.72,scene);tile.receiveShadow=true;}
   for(const [gx,gz] of [[-8,-5],[8,-5],[-8,6],[8,6]]){const trunk=box(.28,1.35,.28,0x8b6040,gx,.35,gz,scene);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,16,12),material(0x71965c));crown.position.set(gx,1.45,gz);crown.castShadow=true;scene.add(crown);}
   for(const [gx,gz] of [[-7,1],[7,1],[-7,-2],[7,3]]){const patch=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,.08,20),material(0x9d7656));patch.position.set(gx,-.22,gz);scene.add(patch);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),material(0x789c62));bloom.scale.y=.75;bloom.position.set(gx,.18,gz);scene.add(bloom);}
+  // Rounded, toy-like garden details around the dollhouse.
+  const fenceWood=material(0xf0dfbd),fencePost=material(0xc99b6d);
+  for(const z of [-8.2,8.2]){
+   box(16,.16,.18,0xf0dfbd,0,-.02,z,scene);
+   for(let x=-8;x<=8;x+=.8){
+    box(.13,.82,.15,0xf0dfbd,x,.38,z,scene);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),fencePost);cap.position.set(x,.84,z);scene.add(cap);
+   }
+  }
+  for(const x of [-8.2,8.2]){
+   box(.18,.16,16,0xf0dfbd,x,-.02,0,scene);
+   for(let z=-8;z<=8;z+=.8)box(.13,.82,.15,0xf0dfbd,x,.38,z,scene);
+  }
+  // Small colorful flower clusters decorate the yard without blocking movement.
+  for(const [fx,fz,fc] of [[-7,4,0xe6a3a5],[7,4,0xe8c978],[-7,-4,0xb8a4d4],[7,-4,0xe6a3a5],[-4,7,0xe8c978],[4,7,0xb8a4d4]]){
+   const bed=new THREE.Mesh(new THREE.CylinderGeometry(.58,.62,.12,20),material(0x9b7656));bed.position.set(fx,-.19,fz);scene.add(bed);
+   for(let i=0;i<5;i++){
+    const a=i*Math.PI*2/5,stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.32,7),material(0x4d8050));stem.position.set(fx+Math.cos(a)*.27,.02,fz+Math.sin(a)*.27);scene.add(stem);
+    const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),material(fc));flower.position.set(fx+Math.cos(a)*.27,.22,fz+Math.sin(a)*.27);scene.add(flower);
+   }
+  }
   const house=new THREE.Group();scene.add(house);
   const floor=box(12,.25,10,0xc99b6d,0,-.14,0,house);floor.receiveShadow=true;
   // Three connected rooms with open doorways, so the whole house is walkable.
