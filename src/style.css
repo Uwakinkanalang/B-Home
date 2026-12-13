@@ -543,3 +543,30 @@ button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
  .account-name{max-width:58px}
  .wallet{max-width:105px}
 }
+
+
+/* Match the bCash wallet pill to the Discord account control */
+.topbar-actions .wallet{
+ display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 12px 5px 6px;
+ border:1px solid #e9e4d9;border-radius:13px;background:#fff;
+ box-shadow:none;max-width:none;
+}
+.wallet-avatar{
+ width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;
+ border-radius:50%;background:#f5f1e4;border:1px solid #eee7d5;
+ color:#8b7845;font-size:16px;font-weight:800;
+}
+.wallet-copy{display:grid;gap:3px;min-width:0}
+.wallet-copy small{font-size:8px;line-height:1.1;letter-spacing:.65px;color:#999285;font-weight:700}
+.wallet-copy b{font-size:11px;line-height:1.2;color:#514d43;font-weight:800;white-space:nowrap}
+.wallet-copy b i{font-size:9px;color:#8a887e;font-style:normal;font-weight:700}
+@media(max-width:700px){
+ .topbar-actions .wallet{min-height:39px;gap:6px;padding:4px 8px 4px 4px;max-width:160px}
+ .wallet-avatar{width:29px;height:29px;flex-basis:29px}
+ .wallet-copy small{font-size:6px;letter-spacing:.2px}
+ .wallet-copy b{font-size:9px}
+}
+@media(max-width:420px){
+ .topbar-actions .wallet{max-width:138px}
+ .wallet-copy b{font-size:8px}
+}
