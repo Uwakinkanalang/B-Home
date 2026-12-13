@@ -67,10 +67,15 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
  useEffect(()=>{
   const host=mount.current;if(!host)return;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0xdce9e8);scene.fog=new THREE.Fog(0xdce9e8,18,34);
-  const camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.1,100);camera.position.set(-3,8,12);
+  const camera=new THREE.PerspectiveCamera(38,host.clientWidth/host.clientHeight,.1,120);camera.position.set(-7,11,10);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xfff4df,0x8c9a89,2.0));
   const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);const warmLight=new THREE.PointLight(0xffdca1,18,8);warmLight.position.set(-3,2.6,1);scene.add(warmLight);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(48,48),material(0x83a96d));ground.rotation.x=-Math.PI/2;ground.position.y=-.31;ground.receiveShadow=true;scene.add(ground);
+  // A little garden path and landscaping make the home feel like a cozy life-sim world.
+  for(let i=0;i<5;i++){const tile=box(.92,.06,.72,0xd9c49c,0,-.255,6.1+i*.72,scene);tile.receiveShadow=true;}
+  for(const [gx,gz] of [[-8,-5],[8,-5],[-8,6],[8,6]]){const trunk=box(.28,1.35,.28,0x8b6040,gx,.35,gz,scene);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.05,16,12),material(0x71965c));crown.position.set(gx,1.45,gz);crown.castShadow=true;scene.add(crown);}
+  for(const [gx,gz] of [[-7,1],[7,1],[-7,-2],[7,3]]){const patch=new THREE.Mesh(new THREE.CylinderGeometry(.48,.55,.08,20),material(0x9d7656));patch.position.set(gx,-.22,gz);scene.add(patch);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),material(0x789c62));bloom.scale.y=.75;bloom.position.set(gx,.18,gz);scene.add(bloom);}
   const house=new THREE.Group();scene.add(house);
   const floor=box(12,.25,10,0xc99b6d,0,-.14,0,house);floor.receiveShadow=true;
   // Three connected rooms with open doorways, so the whole house is walkable.
@@ -248,8 +253,8 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    if(pet.visible){pet.position.lerp(new THREE.Vector3(avatar.position.x-.75,0,avatar.position.z+.5),.06);pet.position.y=Math.abs(Math.sin(frame*4))*.04;pet.rotation.y=avatar.rotation.y;}
    for(const door of doors){const target=door.open?Math.PI*.48:0;door.pivot.rotation.y=THREE.MathUtils.damp(door.pivot.rotation.y,target,5,dt);}
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
-   const camX=target.x+Math.sin(yaw)*zoom*.55,camZ=target.z+Math.cos(yaw)*zoom*.75;
-   camera.position.lerp(new THREE.Vector3(camX,zoom*.72,camZ),.08);camera.lookAt(target.x,0.4,target.z);
+   const camX=target.x+Math.sin(yaw)*zoom*.68,camZ=target.z+Math.cos(yaw)*zoom*.68;
+   camera.position.lerp(new THREE.Vector3(camX,zoom*1.05,camZ),.08);camera.lookAt(target.x,0.35,target.z);
    renderer.render(scene,camera);
   };animate();
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);};const observer=new ResizeObserver(resize);observer.observe(host);resize();
