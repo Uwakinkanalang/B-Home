@@ -67,12 +67,8 @@ const looks = [
   {id:'scarf',type:'Accessory',name:'Cozy Scarf',price:550,emoji:'🧣'},
   {id:'pet-cat',type:'Companion',name:'Little Calico',price:2400,emoji:'🐈'}
 ];
-const initialItems = [
-  { uid:1, item:'sofa', x:36, y:57, rotation:0 },
-  { uid:2, item:'table', x:54, y:65, rotation:0 },
-  { uid:3, item:'plant', x:76, y:66, rotation:0 },
-  { uid:4, item:'rug', x:48, y:72, rotation:0 }
-];
+// New homes start empty: players choose and purchase every piece of furniture.
+const initialItems = [];
 const ROOM_OPTIONS = ['Living Room','Bedroom','Kitchen'];
 function readSaved(key,fallback,parse=true){
   try{const value=localStorage.getItem(key);return value===null?fallback:(parse?JSON.parse(value):value);}catch{return fallback;}
