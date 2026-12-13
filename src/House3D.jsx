@@ -151,6 +151,18 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
     const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),material(fc));flower.position.set(fx+Math.cos(a)*.27,.22,fz+Math.sin(a)*.27);scene.add(flower);
    }
   }
+  // Tiny butterflies drift above the flower beds to bring the garden to life.
+  const butterflies=[];
+  for(const [bx,bz,color,phase] of [[-6.3,3.2,0xf0a5b5,0],[6.2,3.1,0xf2d17b,1.8],[-4.7,-3.1,0xb8a8df,3.4],[4.8,-2.7,0xf0a5b5,5.1]]){
+   const flutter=new THREE.Group();flutter.position.set(bx,1.35,bz);scene.add(flutter);
+   const body=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),material(0x51483e));body.scale.set(.55,1.8,.55);flutter.add(body);
+   const left=new THREE.Group();left.position.x=-.025;flutter.add(left);
+   const right=new THREE.Group();right.position.x=.025;flutter.add(right);
+   const wingMat=material(color);
+   const lwing=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),wingMat);lwing.scale.set(1.25,.72,.22);lwing.position.x=-.12;left.add(lwing);
+   const rwing=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),wingMat.clone());rwing.scale.set(1.25,.72,.22);rwing.position.x=.12;right.add(rwing);
+   butterflies.push({flutter,left,right,phase});
+  }
   const house=new THREE.Group();scene.add(house);
   const floor=box(12,.25,10,0xc99b6d,0,-.14,0,house);floor.receiveShadow=true;
   // Three connected rooms with open doorways, so the whole house is walkable.
@@ -364,6 +376,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    }else if(jumpTime<=0&&pose==='idle'){
     avatar.position.y=THREE.MathUtils.damp(avatar.position.y,0,14,dt);
    }
+   for(const b of butterflies){const flap=Math.sin(frame*13+b.phase)*.72;b.flutter.position.y=1.35+Math.sin(frame*2.1+b.phase)*.28;b.flutter.position.x+=Math.sin(frame*.7+b.phase)*.0008;b.flutter.rotation.y=Math.sin(frame*.9+b.phase)*.24;b.left.rotation.z=flap;b.right.rotation.z=-flap;}
    if(pet.visible){pet.position.lerp(new THREE.Vector3(avatar.position.x-.75,0,avatar.position.z+.5),.06);pet.position.y=Math.abs(Math.sin(frame*4))*.04;pet.rotation.y=avatar.rotation.y;petTailPivot.rotation.x=Math.sin(frame*5)*.38;}
    for(const door of doors){const target=door.open?Math.PI*.48:0;door.pivot.rotation.y=THREE.MathUtils.damp(door.pivot.rotation.y,target,5,dt);}
    const target=new THREE.Vector3(avatar.position.x,0,avatar.position.z);
