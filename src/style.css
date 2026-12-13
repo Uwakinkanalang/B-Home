@@ -594,9 +594,25 @@ button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
 
 /* In-game navigation replaces the movement joystick and jump pad. */
 .main-area{position:relative;min-height:100vh}
-.game-menu-overlay{position:absolute;z-index:30;inset:102px 0 0;max-width:none;margin:0;padding:28px 4.5%;overflow:auto;background:rgba(247,243,236,.94);backdrop-filter:blur(9px)}
+.game-menu-overlay{position:fixed;z-index:10000;top:116px;right:18px;bottom:18px;width:min(390px,calc(100vw - 36px));max-width:none;margin:0;padding:17px;overflow:auto;background:rgba(255,253,248,.97);border:1px solid #e8e2d5;border-radius:19px;box-shadow:0 16px 48px #342d2040;backdrop-filter:blur(14px)}
+.furniture-drawer-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.furniture-drawer-heading h2{font:700 21px 'Playfair Display';margin:5px 0;color:#46513e}
+.furniture-drawer-heading p{font-size:10px;color:#938b7d;margin:0;line-height:1.5}
+.furniture-drawer-close{width:32px;height:32px;flex:0 0 32px;border:1px solid #e8e2d5;border-radius:10px;background:#fff;color:#746d60;font-size:15px;cursor:pointer}
+.furniture-drawer-count{margin:0 0 13px;padding:8px 10px;border-radius:9px;background:#edf2e6;color:#687e59;font-size:10px;font-weight:700}
+.furniture-shop-drawer .category-tabs{gap:5px;overflow-x:auto;padding-bottom:5px;margin-bottom:12px}
+.furniture-shop-drawer .category-tabs button{padding:7px 11px;white-space:nowrap}
+.furniture-shop-drawer .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.furniture-shop-drawer .shop-art{height:112px}
+.furniture-shop-drawer .shop-info{padding:10px}
+.furniture-shop-drawer .shop-info>b{font-size:11px;min-height:27px;margin-bottom:9px}
+.furniture-shop-drawer .shop-buy{gap:5px;align-items:center}
+.furniture-shop-drawer .shop-buy strong{font-size:9px;white-space:nowrap}
+.furniture-shop-drawer .shop-buy button{padding:7px 9px}
+.game-fullscreen .game-menu-overlay{top:18px;right:18px;bottom:18px}
+@media(max-width:640px){.game-menu-overlay{top:88px;right:9px;bottom:78px;width:calc(100vw - 18px);padding:13px}.game-fullscreen .game-menu-overlay{top:10px;right:9px;bottom:78px}.furniture-drawer-heading h2{font-size:18px}}
 .house3d-wrap{position:relative}
 .house3d-game-menu{position:absolute;z-index:12;left:18px;bottom:18px;top:auto;transform:none;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffffc9;border-radius:16px;background:#fffdf0ed;box-shadow:0 6px 22px #51432d25;white-space:nowrap;pointer-events:auto}
 .house3d-game-menu button{min-height:54px;border:1px solid #e8e4d7;border-radius:12px;background:#fffefa;color:#536d48;padding:9px 13px;display:flex;align-items:center;gap:8px;font:700 11px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 2px 7px #51432d0d;transition:background .16s,transform .16s,box-shadow .16s}
 .house3d-game-menu button:hover{background:#edf3e6;transform:translateY(-2px);box-shadow:0 5px 12px #51432d18}
-@media(max-width:640px){.house3d-game-menu{left:9px;right:9px;bottom:9px;gap:5px;padding:6px;justify-content:space-between}.house3d-game-menu button{flex:1;justify-content:center;min-width:0;min-height:48px;padding:8px 5px;font-size:9px;gap:5px}.house3d-game-menu button span{white-space:normal;text-align:left;line-height:1.15}.game-menu-overlay{inset:102px 0 0;padding:18px 12px}}
+@media(max-width:640px){.house3d-game-menu{left:9px;right:9px;bottom:9px;gap:5px;padding:6px;justify-content:space-between}.house3d-game-menu button{flex:1;justify-content:center;min-width:0;min-height:48px;padding:8px 5px;font-size:9px;gap:5px}.house3d-game-menu button span{white-space:normal;text-align:left;line-height:1.15} .game-menu-overlay{top:88px;right:9px;bottom:78px;width:calc(100vw - 18px);padding:13px}}
