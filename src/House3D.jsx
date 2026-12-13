@@ -17,13 +17,26 @@ function addFurniture(group,item,x,z,rotation=0){
   box(width,.42,.88,green,0,.42,0,g);box(width-.28,.15,.62,0x9aaf88,0,.665,.035,g);box(width,.9,.22,0x6d8961,0,.88,-.34,g);
   box(.22,.62,.9,0x789269,-width/2+.1,.62,0,g);box(.22,.62,.9,0x789269,width/2-.1,.62,0,g);
   for(let a of [-1,1])for(let b of [-1,1])box(.09,.28,.09,wood,a*(width/2-.16),.14,b*.3,g);
+  // Plump contrasting cushions and piping make each seat feel upholstered.
+  for(let a of (item==='sofa'?[-.68,.68]:[0])){
+   const pillow=new THREE.Mesh(new THREE.BoxGeometry(.48,.34,.2),material(a<0?0xe7c99b:0xd9a7a0));pillow.position.set(a,.88,-.12);pillow.rotation.z=a*.12;pillow.rotation.x=-.12;g.add(pillow);
+   const button=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),material(0xf4e7d0));button.position.set(a,.9,.0);g.add(button);
+  }
+  box(width-.18,.035,.045,0xb8c69b,0,.72,.34,g);
  }else if(item==='table'||item==='bedside-table'){
-  box(item==='table'?1.5:.75,.13,item==='table'?.95:.65,light,0,.78,0,g);
-  for(let a of [-1,1])for(let b of [-1,1])box(.1,.72,.1,wood,a*.6,.36,b*.35,g);
+  const tw=item==='table'?1.5:.75,td=item==='table'?.95:.65;
+  box(tw,.13,td,light,0,.78,0,g);
+  for(let a of [-1,1])for(let b of [-1,1])box(.1,.72,.1,wood,a*(tw/2-.12),.36,b*(td/2-.12),g);
+  // A small ceramic bowl and colorful fruit add a lived-in tabletop touch.
+  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.2,16,10,0,Math.PI*2,0,Math.PI/2),material(0xf0dfbd));bowl.rotation.x=Math.PI; bowl.position.set(0,.88,0);g.add(bowl);
+  for(let i=0;i<3;i++){const fruit=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),material([0xd86e55,0xe6bd62,0x83a66e][i]));fruit.position.set((i-1)*.1,.91,.01);g.add(fruit);}
  }else if(item==='bed'){
   box(2.1,.35,2.65,wood,0,.35,0,g);box(1.95,.22,2.45,0xf2eee3,0,.58,.02,g);box(1.95,.2,1.15,0x9db6ca,0,.73,.58,g);
   box(2.1,1.1,.16,wood,0,.65,-1.27,g);
   for(let a of [-.55,.55])box(.72,.15,.55,0xffffff,a,.78,-.77,g);
+  // Folded quilt at the foot of the bed.
+  box(1.94,.12,.72,0xc58e83,0,.76,.91,g);
+  for(let x=-.72;x<=.72;x+=.24)box(.025,.018,.68,0xe8c5b6,x,.827,.91,g);
  }else if(item==='fridge'){
   box(1.05,2.25,.9,0xe9e9df,0,1.12,0,g);box(.06,.48,.08,0x777777,.37,1.2,.48,g);
  }else if(item==='stove'){
