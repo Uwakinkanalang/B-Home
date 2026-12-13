@@ -592,5 +592,11 @@ button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
 .house3d-jump:active{transform:translateY(2px) scale(.96)}
 @media(max-width:760px){.house3d-jump{width:58px;height:58px}}
 
-/* In-game navigation and overlay menus */
-.main-area{position:relative;min-height:100vh}.game-menu-overlay{position:absolute;z-index:30;inset:102px 0 0;max-width:none;margin:0;padding:28px 4.5%;overflow:auto;background:rgba(247,243,236,.94);backdrop-filter:blur(9px)}.house3d-wrap{position:relative}.house3d-game-menu{position:absolute;z-index:12;top:62px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border:1px solid #ffffffaa;border-radius:15px;background:#fffdf0e8;box-shadow:0 8px 28px #51432d22;white-space:nowrap}.house3d-game-menu button{border:0;border-radius:10px;background:#edf2e6;color:#536d48;padding:10px 13px;display:flex;align-items:center;gap:7px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}.house3d-game-menu button:hover{background:#dce8d1;transform:translateY(-1px)}@media(max-width:640px){.house3d-game-menu{top:54px;gap:4px;padding:5px;width:calc(100% - 18px);justify-content:center}.house3d-game-menu button{padding:9px 8px;font-size:9px;gap:4px}.game-menu-overlay{inset:102px 0 0;padding:18px 12px}}
+/* In-game navigation replaces the movement joystick and jump pad. */
+.main-area{position:relative;min-height:100vh}
+.game-menu-overlay{position:absolute;z-index:30;inset:102px 0 0;max-width:none;margin:0;padding:28px 4.5%;overflow:auto;background:rgba(247,243,236,.94);backdrop-filter:blur(9px)}
+.house3d-wrap{position:relative}
+.house3d-game-menu{position:absolute;z-index:12;left:18px;bottom:18px;top:auto;transform:none;display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #ffffffc9;border-radius:16px;background:#fffdf0ed;box-shadow:0 6px 22px #51432d25;white-space:nowrap;pointer-events:auto}
+.house3d-game-menu button{min-height:54px;border:1px solid #e8e4d7;border-radius:12px;background:#fffefa;color:#536d48;padding:9px 13px;display:flex;align-items:center;gap:8px;font:700 11px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 2px 7px #51432d0d;transition:background .16s,transform .16s,box-shadow .16s}
+.house3d-game-menu button:hover{background:#edf3e6;transform:translateY(-2px);box-shadow:0 5px 12px #51432d18}
+@media(max-width:640px){.house3d-game-menu{left:9px;right:9px;bottom:9px;gap:5px;padding:6px;justify-content:space-between}.house3d-game-menu button{flex:1;justify-content:center;min-width:0;min-height:48px;padding:8px 5px;font-size:9px;gap:5px}.house3d-game-menu button span{white-space:normal;text-align:left;line-height:1.15}.game-menu-overlay{inset:102px 0 0;padding:18px 12px}}
