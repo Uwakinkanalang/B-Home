@@ -38,16 +38,35 @@ function addFurniture(group,item,x,z,rotation=0){
   box(1.94,.12,.72,0xc58e83,0,.76,.91,g);
   for(let x=-.72;x<=.72;x+=.24)box(.025,.018,.68,0xe8c5b6,x,.827,.91,g);
  }else if(item==='fridge'){
-  box(1.05,2.25,.9,0xe9e9df,0,1.12,0,g);box(.06,.48,.08,0x777777,.37,1.2,.48,g);
+  box(1.05,2.25,.9,0xe9e9df,0,1.12,0,g);
+  box(1.02,.045,.035,0xb8b8ae,0,1.45,.47,g);
+  box(.055,.42,.07,0x85877f,.39,1.12,.49,g);
+  box(.055,.3,.07,0x85877f,.39,1.83,.49,g);
+  box(.22,.12,.025,0xd9e2df,-.28,1.85,.47,g);
  }else if(item==='stove'){
   box(1.1,.9,.85,0xf1eee6,0,.45,0,g);box(1.13,.08,.88,0x444444,0,.94,0,g);
-  for(let a of [-.28,.28])for(let b of [-.23,.23]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.035,20),material(0x282828));m.position.set(a,.995,b);g.add(m);}
+  for(let a of [-.28,.28])for(let b of [-.23,.23]){
+   const burner=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.035,20),material(0x282828));burner.position.set(a,.995,b);g.add(burner);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.085,.018,8,20),material(0xaaa9a2));ring.rotation.x=Math.PI/2;ring.position.set(a,1.02,b);g.add(ring);
+  }
+  for(let i=0;i<4;i++){const knob=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),material(0x777a78));knob.position.set(-.36+i*.24,.79,.445);g.add(knob);}
  }else if(item==='counter'||item==='cabinet'||item==='dresser'||item==='wardrobe'||item==='bookshelf'){
   const tall=item==='wardrobe'||item==='bookshelf';const h=tall?2.0:.95;
   box(1.25,h,.58,item==='wardrobe'?0x9b704d:wood,0,h/2,0,g);
   box(1.28,.09,.62,light,0,h,0,g);
-  if(item==='bookshelf')for(let y=.45;y<h;y+=.48)box(1.2,.06,.6,0x65452f,0,y,0,g);
-  else box(.05,h*.6,.04,0xd5b27c,.15,h*.55,.31,g);
+  if(item==='bookshelf'){
+   for(let y=.45;y<h;y+=.48){
+    box(1.2,.06,.6,0x65452f,0,y,0,g);
+    for(let i=0;i<5;i++){const book=new THREE.Mesh(new THREE.BoxGeometry(.13,.28,.38),material([0x9b6254,0xd5b36d,0x718b78,0x6e829d,0xc58d75][i]));book.position.set(-.46+i*.22,y+.17,.015);g.add(book);}
+   }
+  }else if(item==='dresser'){
+   for(let y=.25;y<h-.08;y+=.3){box(.88,.23,.035,0xb9855a,0,y,.31,g);box(.09,.045,.045,0xe4c58e,0,y,.34,g);}
+  }else if(item==='wardrobe'){
+   box(.035,h-.22,.035,0xe2c28a,0,h/2,.31,g);box(.055,.055,.05,0xe2c28a,-.14,h/2,.34,g);box(.055,.055,.05,0xe2c28a,.14,h/2,.34,g);
+  }else{
+   box(.05,h*.6,.04,0xd5b27c,.15,h*.55,.31,g);
+   if(item==='counter'){box(.82,.035,.025,0xe7d7bd,0,.99,.31,g);box(.12,.18,.12,0x88a18b,-.32,1.1,.25,g);}
+  }
  }else if(item==='rug'){
   const rug=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.055,48),material(0xb98d83));rug.position.y=.04;g.add(rug);const inner=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.06,48),material(0xe2c4ae));inner.position.y=.075;g.add(inner);
  }else if(item==='mirror'){
