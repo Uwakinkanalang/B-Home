@@ -145,6 +145,12 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
   for(const [x,z] of [[-5,-4],[5,-4],[-5,4],[5,4]]){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,.45,16),material(0xb77759));pot.position.set(x,.2,z);house.add(pot);const leaves=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),material(0x6d9960));leaves.position.set(x,.85,z);leaves.scale.y=1.25;house.add(leaves);}
   // Stylized 3D homeowner with animated limbs and swappable appearance.
   const avatar=new THREE.Group();scene.add(avatar);
+  // Add soft, rounded cartoon styling: cheeks, ears, and layered hair detail.
+  const cheekMat=material(0xe7a39a),earMat=material(0xf0c9a6),hairHighlight=material(0x8b654d);
+  for(const x of [-.17,.17]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),earMat);ear.position.set(x,1.57,.015);avatar.add(ear);}
+  for(const x of [-.145,.145]){const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),cheekMat);cheek.scale.set(1,.55,.35);cheek.position.set(x,1.535,.205);avatar.add(cheek);}
+  for(let i=0;i<3;i++){const curl=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),hairHighlight);curl.scale.set(1,.72,.8);curl.position.set((i-1)*.13,1.79,.04);avatar.add(curl);}
+
   const skin=material(0xf0c9a6),hair=material(0x704b36),shirt=material(0x8aa67b),pants=material(0x5c7184),shoe=material(0xf4eee2);
   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.28,.62,5,10),shirt);torso.position.y=1.0;avatar.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.25,18,14),skin);head.position.y=1.58;avatar.add(head);
@@ -318,7 +324,7 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
  const stopJoy=()=>{joy.current={x:0,z:0};};
  return <div className="house3d-wrap">
   <div className="house3d-stage" ref={mount}/>{fullscreen&&<button type="button" className="house3d-exit-fullscreen" onClick={onToggleFullscreen}>✕ Exit full screen</button>}
-  <div className="house-hud house3d-profile"><div className="profile-avatar">👩🏻</div><div className="profile-details"><b>HOMEOWNER</b><div className="vital-row"><span>❤</span><i><em className="vital-health" style={{width:vitals.health+'%'}}/></i><small>{vitals.health}</small></div><div className="vital-row"><span>🍎</span><i><em className="vital-hunger" style={{width:vitals.hunger+'%'}}/></i><small>{vitals.hunger}</small></div><div className="vital-row"><span>⚡</span><i><em className="vital-energy" style={{width:vitals.energy+'%'}}/></i><small>{vitals.energy}</small></div></div></div><div className="house-hud house3d-top"><span>🏡 {room} · 3D HOME</span><small>WASD / arrows to walk · Space to jump · E to interact</small></div>
+  <div className="house-hud house3d-profile"><div className="profile-avatar">👩🏻</div><div className="profile-details"><b>HOMEOWNER</b><div className="vital-row"><span>❤</span><i><em className="vital-health" style={{width:vitals.health+'%'}}/></i><small>{vitals.health}</small></div><div className="vital-row"><span>🍎</span><i><em className="vital-hunger" style={{width:vitals.hunger+'%'}}/></i><small>{vitals.hunger}</small></div><div className="vital-row"><span>⚡</span><i><em className="vital-energy" style={{width:vitals.energy+'%'}}/></i><small>{vitals.energy}</small></div></div></div><div className="house-hud house3d-top"><span>🏡 {room}</span><small>WASD / arrows · Space jump · E interact</small><div className="house3d-weather">☀️ Sunny day <b>✦</b> Home sweet home</div></div>
   <div className="house-hud house3d-game-menu house3d-controls"><button type="button" onClick={()=>onOpenMenu('shop')}>🪑 <span>Furniture Shop</span></button><button type="button" onClick={()=>onOpenMenu('farm')}>🌱 <span>Garden & Farm</span></button><button type="button" onClick={()=>onOpenMenu('inventory')}>🎒 <span>My Collection</span></button></div>{interaction&&<div className="house-hud house3d-interaction">✨ {interaction}</div>}
  </div>;
 }
