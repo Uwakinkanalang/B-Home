@@ -121,6 +121,14 @@ export default function House3D({room,roomLayouts,items,selected,onSelect,onMove
    box(.18,.16,16,0xf0dfbd,x,-.02,0,scene);
    for(let z=-8;z<=8;z+=.8)box(.13,.82,.15,0xf0dfbd,x,.38,z,scene);
   }
+  // Warm little garden lanterns give the yard a welcoming evening-game feel.
+  for(const [lx,lz] of [[-5.8,1.2],[5.8,1.2],[-5.8,-2.2],[5.8,-2.2]]){
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.72,10),material(0x8b6548));post.position.set(lx,.36,lz);post.castShadow=true;scene.add(post);
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.1,12),material(0xc99b6d));base.position.set(lx,.05,lz);scene.add(base);
+   const cap=new THREE.Mesh(new THREE.ConeGeometry(.19,.16,4),material(0x76513b));cap.position.set(lx,.91,lz);cap.rotation.y=Math.PI/4;scene.add(cap);
+   const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),material(0xffe4a3));glow.position.set(lx,.75,lz);scene.add(glow);
+   const light=new THREE.PointLight(0xffd58a,.55,3.2);light.position.set(lx,.78,lz);scene.add(light);
+  }
   // Small colorful flower clusters decorate the yard without blocking movement.
   for(const [fx,fz,fc] of [[-7,4,0xe6a3a5],[7,4,0xe8c978],[-7,-4,0xb8a4d4],[7,-4,0xe6a3a5],[-4,7,0xe8c978],[4,7,0xb8a4d4]]){
    const bed=new THREE.Mesh(new THREE.CylinderGeometry(.58,.62,.12,20),material(0x9b7656));bed.position.set(fx,-.19,fz);scene.add(bed);
