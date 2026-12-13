@@ -616,3 +616,53 @@ button:focus-visible{outline:3px solid #9bb58a;outline-offset:3px}
 .house3d-game-menu button{min-height:54px;border:1px solid #e8e4d7;border-radius:12px;background:#fffefa;color:#536d48;padding:9px 13px;display:flex;align-items:center;gap:8px;font:700 11px 'DM Sans',sans-serif;cursor:pointer;box-shadow:0 2px 7px #51432d0d;transition:background .16s,transform .16s,box-shadow .16s}
 .house3d-game-menu button:hover{background:#edf3e6;transform:translateY(-2px);box-shadow:0 5px 12px #51432d18}
 @media(max-width:640px){.house3d-game-menu{left:9px;right:9px;bottom:9px;gap:5px;padding:6px;justify-content:space-between}.house3d-game-menu button{flex:1;justify-content:center;min-width:0;min-height:48px;padding:8px 5px;font-size:9px;gap:5px}.house3d-game-menu button span{white-space:normal;text-align:left;line-height:1.15} .game-menu-overlay{top:88px;right:9px;bottom:78px;width:calc(100vw - 18px);padding:13px}}
+
+
+/* Classic social life-sim interface pass */
+:root{--bh-ink:#493322;--bh-green:#4d7b42;color-scheme:light}
+html,body,#root{min-height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0%,#a77b4e 0,transparent 65%),linear-gradient(135deg,#493323,#765234);color:#493322;font-family:Verdana,Arial,sans-serif}
+.app-shell{display:block;min-height:100vh;background:transparent}
+.sidebar{display:none!important}
+.main-area{min-height:100vh;background:transparent}
+.topbar{position:fixed;z-index:500;left:0;right:0;top:0;height:68px;min-height:68px;padding:8px 22px;background:linear-gradient(#fff0c9,#e8c18a);border:0;border-bottom:4px solid #8c5b32;border-radius:0;box-shadow:0 4px 0 #442b1d,0 8px 22px #21160d55}
+.topbar .eyebrow{color:#936333;font-size:8px;letter-spacing:2px}
+.topbar h1{font-family:Georgia,serif;color:#603c22;font-size:23px;text-shadow:0 1px #fff7df}
+.topbar-actions .wallet,.account-trigger{background:linear-gradient(#fff9e9,#ead4a8);border:2px solid #bd8b4f;border-radius:9px;box-shadow:inset 0 1px #fff}
+.wallet-copy small{color:#89633e}.wallet-copy b{color:#5b3b23}
+.content{max-width:none;padding:88px 22px 24px}
+.welcome-row{display:none}
+.home-layout{display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:14px;max-width:1600px;margin:0 auto}
+.room-card,.edit-panel,.garden-card,.seed-card,.harvest-card,.processing-card,.inventory-stock-card{border:3px solid #9a673b;border-radius:9px;background:#f9e7bd;box-shadow:0 4px 0 #59391f,0 12px 28px #20150d55}
+.room-card{overflow:hidden;min-height:calc(100vh - 112px);display:flex;flex-direction:column}
+.room-toolbar{height:48px;flex:0 0 48px;background:linear-gradient(#fce9b9,#d9a76b);border-bottom:3px solid #986238;color:#6a4427;padding:0 16px;font-family:Georgia,serif;font-size:13px}
+.room-toolbar-actions button,.room-toolbar button{background:linear-gradient(#fff6dc,#e8c58d);border:2px solid #a87543;border-radius:7px;color:#674323}
+.room-dot{background:#75a84d;box-shadow:0 0 0 3px #c8d9a5}
+.house3d-wrap{flex:1;min-height:560px;background:#a6c6bd;border-radius:0}
+.house3d-wrap canvas{filter:saturate(1.12) contrast(1.03)}
+.room-footer{height:48px;flex:0 0 48px;background:linear-gradient(#f8e7bd,#dfb77f);border-top:3px solid #986238;color:#68472b}
+.room-footer small{color:#8b6c4d}
+.room-dots button{border:2px solid #a87543;background:#fff0c9}
+.room-dots button.current{background:#6f9b4d;box-shadow:0 0 0 2px #e8d4a6}
+.edit-panel{padding:13px;align-self:start;position:sticky;top:82px}
+.panel-title h3{font-family:Georgia,serif;color:#603c22}.panel-title .eyebrow{color:#98663b}
+.cream-button,.wide-soft,.wide-danger,.move-controls button{border:2px solid #a87543;border-radius:7px;background:linear-gradient(#fff4d7,#e4c18c);color:#654323;box-shadow:0 2px 0 #9a673b;font-weight:800}
+.wide-danger{background:linear-gradient(#ffe4d8,#e9a98c);color:#7c3528}
+.selected-preview,.editor-note{background:#fff4d8;border:2px solid #d4b27c;border-radius:7px}
+.bottom-cards{display:none}
+.house3d-game-menu{left:14px;bottom:14px;gap:7px;padding:7px;border:3px solid #986238;border-radius:9px;background:linear-gradient(#fff0c9,#d9a76b);box-shadow:0 3px 0 #59391f,0 8px 20px #20150d55}
+.house3d-game-menu button{min-height:44px;border:2px solid #a87543;border-radius:7px;background:linear-gradient(#fff8e7,#e9c58d);color:#674323;font:800 10px Verdana,Arial,sans-serif;text-shadow:0 1px #fff}
+.house3d-game-menu button:hover{background:linear-gradient(#fff,#f4d89d)}
+.game-menu-overlay{position:fixed;z-index:450;top:82px;right:16px;bottom:16px;width:min(410px,calc(100vw - 32px));padding:14px;overflow:auto;background:linear-gradient(145deg,#fff1cc,#e8c18b);border:4px solid #986238;border-radius:10px;box-shadow:0 5px 0 #59391f,0 18px 45px #20150d88}
+.furniture-drawer-heading h2{font-family:Georgia,serif;color:#603c22}.furniture-drawer-heading p{color:#856344}
+.furniture-drawer-count{background:#dce8b9;color:#496b37;border:1px solid #a6bb7a}
+.furniture-drawer-close{border:2px solid #a87543;border-radius:7px;background:#fff1cf;color:#674323}
+.category-tabs button{border:2px solid #bd9662;border-radius:7px;background:#fff5dc;color:#68472b}
+.category-tabs button.selected{background:#70964d;color:white;border-color:#476d31}
+.shop-card{border:2px solid #bd9662;border-radius:8px;background:#fff8e7;box-shadow:0 3px 0 #d3b17d}
+.shop-art{background:linear-gradient(145deg,#e8efcf,#d8e5c0);height:112px}.shop-info{background:#fff8e7}.shop-info>b{color:#5d4027}
+.shop-buy button,.seed-row button,.recipe-row button,.look-meta button,.garden-expansion button{border:2px solid #456d32;border-radius:6px;background:linear-gradient(#8dbb63,#5d8a3f);box-shadow:0 2px 0 #3d602d;color:#fff}
+.game-menu-overlay .welcome-row{display:flex}
+.garden-field{border:3px solid #9a673b;border-radius:8px}.plant-picker{background:#fff3d6;border:2px solid #bd9662;border-radius:8px}
+@media(max-width:900px){.content{padding:82px 10px 12px}.home-layout{grid-template-columns:minmax(0,1fr)}.edit-panel{position:relative;top:auto}.room-card{min-height:calc(100vh - 96px)}.house3d-wrap{min-height:440px}}
+@media(max-width:640px){.topbar{height:60px;min-height:60px;padding:6px 9px}.topbar h1{font-size:16px}.topbar .eyebrow{font-size:6px}.topbar-actions{gap:5px}.topbar-actions .wallet{max-width:116px}.wallet-copy small{font-size:6px}.wallet-copy b{font-size:8px}.account-name{max-width:58px}.content{padding:70px 7px 9px}.room-card{min-height:calc(100vh - 78px)}.room-toolbar{padding:0 8px;font-size:9px}.room-toolbar-actions span{display:none}.house3d-wrap{min-height:380px}.house3d-game-menu{left:6px;right:6px;bottom:6px;gap:4px;padding:5px}.house3d-game-menu button{min-height:42px;font-size:8px;padding:6px 4px}.game-menu-overlay{top:68px;right:7px;bottom:7px;width:calc(100vw - 14px);padding:10px}}
